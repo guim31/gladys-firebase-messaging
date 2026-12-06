@@ -35,13 +35,13 @@ Installiere die Integration über **Integrationen → Von GitHub installieren**
 mit der Adresse `https://github.com/guim31/gladys-firebase-messaging` und fülle
 dann ihre Konfiguration aus:
 
-| Feld               | Was du einträgst                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Dienstkonto (JSON) | Den ganzen Inhalt der heruntergeladenen Datei (in einem Texteditor öffnen, alles kopieren, einfügen).       |
-| Empfänger          | Kurze Namen für deine Tokens und Topics: `Telefon = dXk…:APA91b…; Familie = /topics/familie`. Höchstens 20. |
-| Standardpriorität  | Normal oder Hoch: Hoch weckt ein Telefon im Energiesparmodus, nutze sie für Dringendes.                     |
-| Tageslimit         | Die meisten Benachrichtigungen in 24 Stunden (standardmäßig 100): schützt vor einer Szene in Schleife.      |
-| Sprache            | Sprache des Titels der Gladys-Nachrichten, des Bildhinweises und der Fehler der Auslöser.                   |
+| Feld               | Was du einträgst                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dienstkonto (JSON) | Den ganzen Inhalt der heruntergeladenen Datei (in einem Texteditor öffnen, alles kopieren, einfügen).                                                                            |
+| Empfänger          | Kurze Namen für deine Tokens und Topics: `Telefon = dXk…:APA91b…; Familie = /topics/familie`. Höchstens 20; ein unlesbarer Eintrag wird ignoriert, Widget und Prüfung zeigen es. |
+| Standardpriorität  | Normal oder Hoch: Hoch weckt ein Telefon im Energiesparmodus, nutze sie für Dringendes.                                                                                          |
+| Tageslimit         | Die meisten Benachrichtigungen in 24 Stunden (standardmäßig 100): schützt vor einer Szene in Schleife.                                                                           |
+| Sprache            | Sprache des Titels der Gladys-Nachrichten, des Bildhinweises und der Fehler der Auslöser.                                                                                        |
 
 Das Feld entfernt die Zeilenumbrüche des JSON: Das ist kein Problem, die Datei
 bleibt lesbar. Sobald die Konfiguration gespeichert ist, fordert die
@@ -64,8 +64,7 @@ App im Hintergrund ist) und lies die Daten:
   Gladys-Nachricht trägt `source = gladys`.
 
 Eine Nachricht mit Daten, aber ohne Titel und Text ist eine **stille
-Datennachricht**: Der Code deiner App erhält sie, nichts wird angezeigt. Unter
-iOS wird sie zugestellt, wenn die App Hintergrundverarbeitung erlaubt.
+Datennachricht**: Der Code deiner App erhält sie, nichts wird angezeigt. Unter iOS geht sie als Hintergrund-Push raus: iOS weckt die App, wenn ihre Hintergrundbenachrichtigungen an sind, und kann sie bei schwachem Akku verzögern.
 
 ## Was Gladys sendet
 
@@ -84,8 +83,7 @@ iOS wird sie zugestellt, wenn die App Hintergrundverarbeitung erlaubt.
 Das Widget **Firebase Cloud Messaging** zeigt, ob Google den Schlüssel
 akzeptiert (oder welche Einstellung fehlt), die in den letzten 24 Stunden
 gesendeten Benachrichtigungen gegenüber dem Tageslimit, die Uhrzeit der
-letzten, den letzten Fehler (ein totes Token wird genannt: „Token abgelaufen:
-Telefon“) und eine Schaltfläche **Empfänger prüfen**, die den Probelauf oben
+letzten, den letzten Fehler (ein totes Token wird genannt: „Token nicht mehr gültig: Telefon“) und eine Schaltfläche **Empfänger prüfen**, die den Probelauf oben
 startet. Die Fehlerzeile und die Schaltfläche lassen sich jeweils in den
 Einstellungen des Widgets ausblenden.
 
@@ -111,13 +109,11 @@ Einstellungen des Widgets ausblenden.
 ein Token oder `/topics/name`), der Titel, der Text, ein Bild
 (`https://`-Adresse), Daten für die App (`tuer=garage; zustand=offen` oder ein
 JSON-Objekt) und die Priorität (leer: die der Konfiguration). Variablen der
-Szene sind erlaubt. Ein Fehler endet mit einer roten Meldung, die den Grund
-nennt.
+Szene sind erlaubt. Ein Fehler erscheint rot mit dem Grund; nur diese Aktion schlägt fehl, der Rest der Szene läuft weiter.
 
 ### Szenenideen
 
-- Wenn es klingelt, „Jemand an der Tür“ mit der Adresse des Kamera-Schnappschusses
-  als Bild und der Priorität Hoch senden.
+- Wenn es klingelt, „Jemand an der Tür“ mit der Priorität Hoch senden.
 - Nachts eine stille Datennachricht `bildschirm=aus` an das Wand-Tablet
   senden: Deine App schaltet den Bildschirm aus.
 - Mit **Firebase-Benachrichtigung nicht gesendet** und dem Grund „Token nicht

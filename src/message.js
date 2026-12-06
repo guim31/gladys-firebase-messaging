@@ -7,7 +7,8 @@
 //   message with neither is refused here.
 // - Priority: `high` wakes the phone (android.priority HIGH, apns-priority
 //   10, Urgency high). Apple refuses apns-priority 10 for a message without
-//   an alert: a data-only message keeps 5.
+//   an alert: a data-only message is an iOS background push (priority 5,
+//   content-available).
 // - FCM takes 4096 bytes of notification + data at most. A scene message over
 //   it is refused (cut, a data value would be wrong); a Gladys message is cut
 //   with an ellipsis, so the user still gets it.
@@ -16,7 +17,7 @@
 //   so instead.
 // -----------------------------------------------------------------------------
 
-import { parsePriority, resolveRecipient } from './config.js';
+import { maskEntry, parsePriority, resolveRecipient } from './config.js';
 import { ERROR_KINDS, FcmError } from './fcm/errors.js';
 import { CHECK_BODY, GLADYS_TITLE, IMAGE_DROPPED, pick } from './texts.js';
 
@@ -25,7 +26,8 @@ export const MAX_TITLE_LENGTH = 200;
 // Keys FCM reserves in `data` (its documentation of the data payload).
 const RESERVED_KEY = /^(from|notification|message_type|google.*|gcm.*)$/i;
 const DATA_KEY = /^[A-Za-z0-9_.-]{1,100}$/;
-const IMAGE_URL = /^https?:\/\/\S+$/i;
+// Android 9+ refuses images over plain http.
+const IMAGE_URL = /^https:\/\/\S+$/i;
 
 const asText = (value) =>
   typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
@@ -125,13 +127,22 @@ export function buildMessage({ recipient, title, body, image, data, priority }) 
     notification.image = image;
   }
   const hasNotification = Object.keys(notification).length > 0;
+  // What iOS shows as an alert: a title or a text (an image alone is not one).
+  const hasAlert = Boolean(title || body);
   const high = priority === 'high';
   return {
     [recipient.kind]: recipient.value,
     ...(hasNotification ? { notification } : {}),
     ...(data ? { data } : {}),
     android: { priority: high ? 'HIGH' : 'NORMAL' },
-    apns: { headers: { 'apns-priority': high && hasNotification ? '10' : '5' } },
+    apns: hasAlert
+      ? { headers: { 'apns-priority': high ? '10' : '5' } }
+      : {
+          // A background push: iOS wakes the app only with content-available
+          // and the background push type, at priority 5 (Apple's rules).
+          headers: { 'apns-priority': '5', 'apns-push-type': 'background' },
+          payload: { aps: { 'content-available': 1 } },
+        },
     webpush: { headers: { Urgency: high ? 'high' : 'normal' } },
   };
 }
@@ -140,7 +151,7 @@ function recipientOf(value, config) {
   const recipient = resolveRecipient(value, config.recipients);
   if (!recipient) {
     throw new FcmError(ERROR_KINDS.UNKNOWN_RECIPIENT, 'Recipient not in the list', {
-      detail: asText(value).slice(0, 40) || '?',
+      detail: maskEntry(asText(value)) || '?',
     });
   }
   return recipient;

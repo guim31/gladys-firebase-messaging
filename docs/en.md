@@ -34,13 +34,13 @@ Install the integration from **Integrations → Install from GitHub** with the
 address `https://github.com/guim31/gladys-firebase-messaging`, then fill in its
 configuration:
 
-| Field                  | What to enter                                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| Service account (JSON) | The whole content of the downloaded file (open it in a text editor, copy everything, paste).         |
-| Recipients             | Short names for your tokens and topics: `Phone = dXk…:APA91b…; Family = /topics/family`. 20 at most. |
-| Default priority       | Normal, or High: High wakes a phone in power saving mode, use it for what is urgent.                 |
-| Daily cap              | The most notifications sent over 24 hours (100 by default): protects from a scene that loops.        |
-| Language               | Language of the title of Gladys messages, of the note on images and of the errors of the triggers.   |
+| Field                  | What to enter                                                                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Service account (JSON) | The whole content of the downloaded file (open it in a text editor, copy everything, paste).                                                                          |
+| Recipients             | Short names for your tokens and topics: `Phone = dXk…:APA91b…; Family = /topics/family`. 20 at most; an unreadable entry is ignored, the widget and the check say it. |
+| Default priority       | Normal, or High: High wakes a phone in power saving mode, use it for what is urgent.                                                                                  |
+| Daily cap              | The most notifications sent over 24 hours (100 by default): protects from a scene that loops.                                                                         |
+| Language               | Language of the title of Gladys messages, of the note on images and of the errors of the triggers.                                                                    |
 
 The field drops the line breaks of the JSON: that is fine, the file still
 reads. As soon as the configuration is saved, the integration asks Google for
@@ -63,8 +63,7 @@ background) and read the data:
   carries `source = gladys`.
 
 A message with data but neither title nor text is a **silent data message**:
-your app code receives it, nothing is shown. On iOS, it is delivered when the
-app allows background processing.
+your app code receives it, nothing is shown. On iOS it is sent as a background push: iOS wakes the app if its background notifications are on, and may delay it when the battery is low.
 
 ## What Gladys sends
 
@@ -82,7 +81,7 @@ app allows background processing.
 The **Firebase Cloud Messaging** widget shows whether Google accepts the key
 (or which setting is missing), the notifications sent over the last 24 hours
 against the daily cap, the time of the last one, the last failure (a dead token
-is named: "Token expired: Phone"), and a **Check recipients** button running
+is named: "Token no longer valid: Phone"), and a **Check recipients** button running
 the dry run above. The failure row and the button can each be hidden in the
 settings of the widget.
 
@@ -106,13 +105,11 @@ settings of the widget.
 **Send a Firebase notification**: the recipient (a name of the list, a token,
 or `/topics/name`), the title, the text, an image (`https://` address), data for
 the app (`door=garage; state=open`, or a JSON object) and the priority (empty:
-the one of the configuration). Variables of the scene are allowed. A failure
-stops with a red message saying why.
+the one of the configuration). Variables of the scene are allowed. A failure shows in red with the reason; only this action fails, the rest of the scene goes on.
 
 ### Scene ideas
 
-- When the doorbell rings, send "Someone at the door" with the image of the
-  camera snapshot address and the High priority.
+- When the doorbell rings, send "Someone at the door" with the High priority.
 - At night, send a silent data message `screen=off` to the wall tablet: your
   app turns its screen off.
 - With **Firebase notification not sent** and the reason "token no longer

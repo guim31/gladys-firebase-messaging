@@ -6,7 +6,7 @@
 // checking the key and every recipient without notifying anyone. The failure
 // row and the button can each be hidden (widget settings).
 //
-// Budget of the core: 8 components, 2 texts. Here: 1 status (up to 4 rows),
+// Budget of the core: 8 components, 2 texts. Here: 1 status (up to 5 rows),
 // 1 button.
 // -----------------------------------------------------------------------------
 
@@ -41,6 +41,8 @@ export const TEXT = {
   },
   lastSent: { en: 'Last sent', fr: 'Dernier envoi', de: 'Zuletzt gesendet', es: 'Último envío' },
   never: { en: 'Never', fr: 'Jamais', de: 'Nie', es: 'Nunca' },
+  recipients: { en: 'Recipients', fr: 'Destinataires', de: 'Empfänger', es: 'Destinatarios' },
+  ignored: { en: 'ignored', fr: 'ignorée(s)', de: 'ignoriert', es: 'ignorada(s)' },
   lastError: { en: 'Last failure', fr: 'Dernier échec', de: 'Letzter Fehler', es: 'Último fallo' },
   check: {
     en: 'Check recipients',
@@ -66,10 +68,10 @@ export const REASON_TEXT = {
     es: 'Clave rechazada',
   },
   unregistered: {
-    en: 'Token expired',
-    fr: 'Jeton expiré',
-    de: 'Token abgelaufen',
-    es: 'Token caducado',
+    en: 'Token no longer valid',
+    fr: 'Jeton plus valide',
+    de: 'Token nicht mehr gültig',
+    es: 'Token ya no válido',
   },
   recipient: {
     en: 'Token refused',
@@ -158,6 +160,7 @@ function stateRow(configured, keyRefused, language) {
  * @param {object} state
  * @param {boolean} state.configured
  * @param {boolean} [state.keyRefused] Google refused the service account of this configuration
+ * @param {number} [state.ignored] entries of the recipient list that could not be read
  * @param {number} state.count notifications counted over the last 24 hours
  * @param {number} state.limit the daily cap
  * @param {string|null} state.lastSent ISO time of the last notification accepted
@@ -167,7 +170,7 @@ function stateRow(configured, keyRefused, language) {
  * @param {{ show_last_failure?: boolean, show_check_button?: boolean }} [settings] widget settings
  */
 export function buildWidgetContent(
-  { configured, keyRefused = false, count, limit, lastSent, lastError, now },
+  { configured, keyRefused = false, ignored = 0, count, limit, lastSent, lastError, now },
   language,
   settings = {},
 ) {
@@ -188,6 +191,13 @@ export function buildWidgetContent(
       color: WIDGET_COLORS.NEUTRAL,
     },
   ];
+  if (ignored > 0) {
+    items.push({
+      label: pick(TEXT.recipients, language),
+      value: `${ignored} ${pick(TEXT.ignored, language)}`,
+      color: WIDGET_COLORS.WARNING,
+    });
+  }
   // A refused key is already the state row: not said twice.
   if (showFailure && lastError && !(keyRefused && failureReason(lastError.kind) === 'key')) {
     items.push({

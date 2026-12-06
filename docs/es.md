@@ -36,13 +36,13 @@ Instale la integración desde **Integraciones → Instalar desde GitHub** con la
 dirección `https://github.com/guim31/gladys-firebase-messaging` y luego
 rellene su configuración:
 
-| Campo                     | Qué introducir                                                                                                  |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Cuenta de servicio (JSON) | Todo el contenido del archivo descargado (ábralo en un editor de texto, copie todo y péguelo).                  |
-| Destinatarios             | Nombres cortos para sus tokens y temas: `Teléfono = dXk…:APA91b…; Familia = /topics/familia`. 20 como máximo.   |
-| Prioridad predeterminada  | Normal o Alta: Alta despierta un teléfono en ahorro de energía, resérvela para lo urgente.                      |
-| Límite diario             | El máximo de notificaciones enviadas en 24 horas (100 por defecto): protege de una escena en bucle.             |
-| Idioma                    | Idioma del título de los mensajes de Gladys, de la nota sobre imágenes y de los errores de los desencadenantes. |
+| Campo                     | Qué introducir                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cuenta de servicio (JSON) | Todo el contenido del archivo descargado (ábralo en un editor de texto, copie todo y péguelo).                                                                                        |
+| Destinatarios             | Nombres cortos para sus tokens y temas: `Teléfono = dXk…:APA91b…; Familia = /topics/familia`. 20 como máximo; una entrada ilegible se ignora, el widget y la comprobación lo indican. |
+| Prioridad predeterminada  | Normal o Alta: Alta despierta un teléfono en ahorro de energía, resérvela para lo urgente.                                                                                            |
+| Límite diario             | El máximo de notificaciones enviadas en 24 horas (100 por defecto): protege de una escena en bucle.                                                                                   |
+| Idioma                    | Idioma del título de los mensajes de Gladys, de la nota sobre imágenes y de los errores de los desencadenantes.                                                                       |
 
 El campo elimina los saltos de línea del JSON: no pasa nada, el archivo sigue
 siendo legible. En cuanto se guarda la configuración, la integración pide un
@@ -65,8 +65,7 @@ aplicación está en segundo plano) y lea los datos:
   Gladys lleva `source = gladys`.
 
 Un mensaje con datos pero sin título ni texto es un **mensaje de datos
-silencioso**: el código de su aplicación lo recibe, no se muestra nada. En iOS
-se entrega si la aplicación permite el procesamiento en segundo plano.
+silencioso**: el código de su aplicación lo recibe, no se muestra nada. En iOS se envía como notificación en segundo plano: iOS despierta la aplicación si tiene activadas las notificaciones en segundo plano, y puede retrasarla con poca batería.
 
 ## Lo que envía Gladys
 
@@ -85,7 +84,7 @@ se entrega si la aplicación permite el procesamiento en segundo plano.
 El widget **Firebase Cloud Messaging** muestra si Google acepta la clave (o
 qué ajuste falta), las notificaciones enviadas en las últimas 24 horas frente
 al límite diario, la hora de la última, el último fallo (un token caducado se
-nombra: «Token caducado: Teléfono») y un botón **Comprobar** que lanza la
+nombra: «Token ya no válido: Teléfono») y un botón **Comprobar** que lanza la
 simulación anterior. La línea de fallo y el botón pueden ocultarse por separado
 en los ajustes del widget.
 
@@ -111,13 +110,11 @@ en los ajustes del widget.
 lista, un token o `/topics/nombre`), el título, el texto, una imagen
 (dirección `https://`), datos para la aplicación
 (`puerta=garaje; estado=abierto`, o un objeto JSON) y la prioridad (vacía: la
-de la configuración). Se admiten las variables de la escena. Un fallo se
-detiene con un mensaje rojo que indica el motivo.
+de la configuración). Se admiten las variables de la escena. Un fallo se muestra en rojo con el motivo; solo falla esta acción, el resto de la escena continúa.
 
 ### Ideas de escenas
 
-- Cuando suene el timbre, enviar «Alguien en la puerta» con la dirección de la
-  captura de la cámara como imagen y la prioridad Alta.
+- Cuando suene el timbre, enviar «Alguien en la puerta» con la prioridad Alta.
 - Por la noche, enviar un mensaje de datos silencioso `pantalla=off` a la
   tableta de pared: su aplicación apaga la pantalla.
 - Con **Notificación de Firebase no enviada** y el motivo «token ya no

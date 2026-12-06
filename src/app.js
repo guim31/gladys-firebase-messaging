@@ -76,6 +76,7 @@ export function registerHandlers(gladys, options = {}) {
   let configError = new FcmError(ERROR_KINDS.NOT_CONFIGURED, 'Not configured yet');
   let client = null;
   let accountError = null; // Google refused the service account of this configuration
+  let appliedKey = null; // the service account text applied last
   let generation = 0; // bumped at each configuration: stale answers are ignored
   let inFlight = 0; // messages being sent: they hold a place under the cap
   let lastStatus = null; // the last connection status published, to publish changes only
@@ -130,12 +131,13 @@ export function registerHandlers(gladys, options = {}) {
         refreshWidget();
         await publishStatus();
       }
-    } else if (!err && accountError) {
+    } else if (accountError && (!err || err.status !== undefined)) {
+      // A success, or any other answer of Google: the key and the API work.
       accountError = null;
       keyLog.ok();
       refreshWidget();
       await publishStatus();
-    } else if (!err) {
+    } else if (!err || err.status !== undefined) {
       keyLog.ok();
     }
   }
@@ -146,18 +148,23 @@ export function registerHandlers(gladys, options = {}) {
     config = normalizeConfig(raw);
     generation += 1;
     const current = generation;
-    accountError = null; // another key may be good: nothing said until Google answers
+    if (config.service_account !== appliedKey) {
+      // Another key may be good: nothing said until Google answers. The same
+      // key (a reconnection) keeps its refusal, so the status does not blink.
+      accountError = null;
+    }
+    appliedKey = config.service_account;
     let account = null;
     try {
       account = parseServiceAccount(config.service_account);
-      configError =
-        config.recipient_errors.length > 0
-          ? new FcmError(ERROR_KINDS.INVALID_RECIPIENTS, 'Recipient list unreadable', {
-              detail: config.recipient_errors[0],
-            })
-          : null;
+      configError = null;
     } catch (err) {
       configError = err;
+    }
+    if (config.recipient_errors.length > 0) {
+      // The valid recipients keep working: the bad entries are said in the
+      // logs, the widget and the check.
+      logger.warn(`${config.recipient_errors.length} recipient entry(ies) ignored`);
     }
     client = account
       ? new FcmClient({
@@ -174,8 +181,9 @@ export function registerHandlers(gladys, options = {}) {
       );
     }
     refreshWidget();
-    await publishStatus();
-    if (client) {
+    if (!client) {
+      await publishStatus();
+    } else {
       try {
         await client.tokens.get({ timeoutMs: ACTION_TIMEOUT_MS });
         await noteAccount(current, null);
@@ -187,6 +195,7 @@ export function registerHandlers(gladys, options = {}) {
           logger.warn(`Cannot check the service account now: ${err.message}`);
         }
       }
+      await publishStatus();
     }
   }
 
@@ -346,24 +355,31 @@ export function registerHandlers(gladys, options = {}) {
       history.recordFailure(error.kind, recipient.name);
       logger.info(`Check: ${failures.length} of ${results.length} recipient(s) refused`);
     } else {
-      history.clearFailure();
+      // Only a failure the check can disprove: a recipient's, or the key's.
+      const last = history.data.lastError?.kind;
+      if (RECIPIENT_KINDS.has(last) || ACCOUNT_KINDS.has(last)) {
+        history.clearFailure();
+      }
       logger.info(`Check: ${results.length} recipient(s) accepted`);
     }
     refreshWidget();
+    const ignored = settings.recipient_errors;
     const report = each(REPORT_TEXT, (t, lang) =>
-      t.checked(
-        results.length === 0
-          ? t.noRecipient
-          : results
-              .map(
-                ({ recipient, error }) =>
-                  `${recipient.name}: ${error ? reasonLine(error.kind, null, lang) : t.ok}`,
-              )
-              .join('; ')
-              .concat('.'),
-      ),
+      t
+        .checked(
+          results.length === 0
+            ? t.noRecipient
+            : results
+                .map(
+                  ({ recipient, error }) =>
+                    `${recipient.name}: ${error ? reasonLine(error.kind, null, lang) : t.ok}`,
+                )
+                .join('; ')
+                .concat('.'),
+        )
+        .concat(ignored.length > 0 ? ` ${t.ignored(ignored.join(', '))}` : ''),
     );
-    if (failures.length > 0) {
+    if (failures.length > 0 || ignored.length > 0) {
       throw new ActionFailure(report);
     }
     return report;
@@ -408,6 +424,7 @@ export function registerHandlers(gladys, options = {}) {
     return buildWidgetContent(
       {
         configured: configError === null,
+        ignored: config.recipient_errors.length,
         keyRefused: accountError !== null,
         count: history.count(),
         limit: config.daily_limit,
@@ -422,7 +439,7 @@ export function registerHandlers(gladys, options = {}) {
 
   gladys.onWidgetAction(WIDGET_KEY, async (actionKey) => {
     if (actionKey !== CHECK_ACTION) {
-      throw new ActionFailure(each(REPORT_TEXT, (t) => t.checkFailed(`"${actionKey}"?`)));
+      throw new ActionFailure(each(REPORT_TEXT, (t) => t.checkFailed(`"${actionKey}"`)));
     }
     // A toast holds 200 characters.
     const fit = (report) =>

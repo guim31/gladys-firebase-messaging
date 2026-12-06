@@ -29,6 +29,9 @@
 import { ERROR_KINDS, FcmError } from './errors.js';
 import { httpPost } from './http.js';
 
+// Below this, a retry after a 401 would not have the time for a token and a send.
+export const RETRY_MIN_MS = 1500;
+
 export const API_ROOT = 'https://fcm.googleapis.com/v1/projects';
 const FCM_ERROR_TYPE = 'type.googleapis.com/google.firebase.fcm.v1.FcmError';
 const ERROR_INFO_TYPE = 'type.googleapis.com/google.rpc.ErrorInfo';
@@ -97,22 +100,33 @@ export class FcmClient {
    * @param {import('./auth.js').TokenSource} options.tokens
    * @param {typeof httpPost} [options.request]
    */
-  constructor({ projectId, tokens, request = httpPost }) {
+  constructor({ projectId, tokens, request = httpPost, clock = () => performance.now() }) {
     this.projectId = projectId;
     this.tokens = tokens;
     this.request = request;
+    // Monotonic milliseconds: the deadline of one send, token included.
+    this.clock = clock;
   }
 
   /**
    * Sends one message. Resolves with the message name FCM gives it.
    * @param {object} message the `message` object of the API
-   * @param {{ timeoutMs?: number, validateOnly?: boolean }} [options]
+   * @param {{ timeoutMs?: number, validateOnly?: boolean }} [options] `timeoutMs`
+   *   bounds the whole send: the token, the request and the retry on a 401
    * @returns {Promise<string>}
    */
   async send(message, { timeoutMs = 10_000, validateOnly = false } = {}) {
     const body = JSON.stringify({ ...(validateOnly ? { validate_only: true } : {}), message });
+    const deadline = this.clock() + timeoutMs;
+    const left = () => Math.floor(deadline - this.clock());
     for (let attempt = 0; ; attempt += 1) {
-      const token = await this.tokens.get({ timeoutMs });
+      if (left() <= 0) {
+        throw new FcmError(ERROR_KINDS.UNREACHABLE, 'No time left before the deadline');
+      }
+      const token = await this.tokens.get({ timeoutMs: left() });
+      if (left() <= 0) {
+        throw new FcmError(ERROR_KINDS.UNREACHABLE, 'The token came too late to send');
+      }
       let response;
       try {
         response = await this.request(sendUrl(this.projectId), {
@@ -121,7 +135,7 @@ export class FcmClient {
             'content-type': 'application/json; charset=utf-8',
             authorization: `Bearer ${token}`,
           },
-          timeoutMs,
+          timeoutMs: left(),
         });
       } catch (err) {
         // Before the body left, the message surely did not go; after, maybe.
@@ -133,8 +147,14 @@ export class FcmClient {
         const name = parseJson(response.body)?.name;
         return typeof name === 'string' ? name : '';
       }
-      // A cached token revoked or expired early: one new token, one more try.
-      if (response.status === 401 && attempt === 0 && !/THIRD_PARTY/.test(response.body)) {
+      // A cached token revoked or expired early: one new token, one more try,
+      // if the deadline leaves room for both.
+      if (
+        response.status === 401 &&
+        attempt === 0 &&
+        left() >= RETRY_MIN_MS &&
+        !/THIRD_PARTY/.test(response.body)
+      ) {
         this.tokens.invalidate(token);
         continue;
       }

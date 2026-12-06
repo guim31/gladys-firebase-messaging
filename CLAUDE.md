@@ -287,5 +287,12 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - `validate_only: true` fait toutes les vérifications (jeton enregistré compris) sans rien livrer : c'est
   l'action « Vérifier », qui ne compte pas dans le plafond.
 - 4096 octets de `notification` + `data` au plus ; valeurs de `data` en texte ; clés réservées `from`,
-  `notification`, `message_type`, `google*`, `gcm*`. `apns-priority: 10` refusé par Apple sans alerte : 5 pour un
-  message de données seul.
+  `notification`, `message_type`, `google*`, `gcm*`. `apns-priority: 10` refusé par Apple sans alerte : un
+  message sans titre ni texte part en push d'arrière-plan iOS (`apns-push-type: background`,
+  `aps.content-available: 1`, priorité 5), sinon iOS ne réveille pas l'appli.
+- **Une seule échéance par envoi** (jeton + requête + nouvel essai sur 401, horloge monotone injectable) : un
+  message Gladys doit être acquitté en 5 s. Le jeton est renouvelé en arrière-plan 5 min avant expiration, tant
+  qu'il est encore valide.
+- Une entrée illisible de la liste des destinataires est ignorée (widget, vérification, journal) sans bloquer les
+  autres ; seul un compte de service invalide bloque les envois. Un jeton n'est jamais réaffiché en entier
+  (`maskEntry` : 6 derniers caractères).

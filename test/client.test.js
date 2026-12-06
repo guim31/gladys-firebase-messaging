@@ -21,14 +21,19 @@ import {
 
 const NOW = Date.parse('2026-12-06T10:00:00Z');
 
-function setup() {
+function setup({ clock = () => 0 } = {}) {
   const google = createFakeGoogle({ now: () => NOW });
   const tokens = new TokenSource({
     account: parseServiceAccount(serviceAccountJson()),
     request: google.request,
     now: () => NOW,
   });
-  const client = new FcmClient({ projectId: PROJECT_ID, tokens, request: google.request });
+  const client = new FcmClient({
+    projectId: PROJECT_ID,
+    tokens,
+    request: google.request,
+    clock,
+  });
   return { google, tokens, client };
 }
 
@@ -147,4 +152,36 @@ test('network: before the body left, unreachable; after, uncertain', async () =>
   await assert.rejects(client.send(message()), { kind: ERROR_KINDS.UNREACHABLE });
   google.queue.push({ error: 'Timed out', code: 'ETIMEDOUT', sent: true });
   await assert.rejects(client.send(message()), { kind: ERROR_KINDS.UNCERTAIN, uncertain: true });
+});
+
+test('one deadline for the whole send: token, request and retry share it', async () => {
+  let elapsed = 0;
+  const { google, client } = setup({ clock: () => elapsed });
+  const slow = google.request;
+  // Every exchange with Google takes 1.5 s of the test clock.
+  const request = async (url, options) => {
+    elapsed += 1500;
+    return slow(url, options);
+  };
+  client.request = request;
+  client.tokens.request = request;
+  await client.send(message(), { timeoutMs: 4000 });
+  // The token took 1.5 s: the send had what was left.
+  assert.equal(google.calls[0].timeoutMs, 4000);
+  assert.equal(google.sendCalls[0].timeoutMs, 2500);
+  // A 401 with 1 s left: no new token, no second try.
+  google.issued.clear();
+  elapsed = 0;
+  const started = google.calls.length;
+  await assert.rejects(client.send(message(), { timeoutMs: 2500 }), {
+    kind: ERROR_KINDS.KEY_REFUSED,
+  });
+  assert.equal(google.calls.length - started, 1);
+  // The token alone ate the deadline: nothing is sent.
+  client.tokens.invalidate();
+  elapsed = 0;
+  await assert.rejects(client.send(message(), { timeoutMs: 1000 }), {
+    kind: ERROR_KINDS.UNREACHABLE,
+  });
+  assert.equal(google.sendCalls.length, 2);
 });

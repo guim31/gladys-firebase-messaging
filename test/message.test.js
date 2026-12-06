@@ -114,7 +114,13 @@ test('priority: high wakes Android, Apple and browsers; Apple keeps 5 without an
   });
   const silent = buildMessage({ recipient, data: { a: '1' }, priority: 'high' });
   assert.equal(silent.notification, undefined);
-  assert.equal(silent.apns.headers['apns-priority'], '5');
+  // An iOS background push: content-available, push type background, priority 5.
+  assert.deepEqual(silent.apns, {
+    headers: { 'apns-priority': '5', 'apns-push-type': 'background' },
+    payload: { aps: { 'content-available': 1 } },
+  });
+  const imageOnly = buildMessage({ recipient, image: 'https://x/a.jpg', priority: 'high' });
+  assert.equal(imageOnly.apns.headers['apns-priority'], '5');
   assert.deepEqual(buildMessage({ recipient, body: 'B', priority: 'normal' }).android, {
     priority: 'NORMAL',
   });
@@ -151,6 +157,7 @@ test('the scene action refuses what FCM would refuse, before sending', () => {
     [{ recipient: 'Kitchen', text: 'x' }, ERROR_KINDS.UNKNOWN_RECIPIENT],
     [{ recipient: 'Phone' }, ERROR_KINDS.EMPTY_MESSAGE],
     [{ recipient: 'Phone', text: 'x', image: 'garage.jpg' }, ERROR_KINDS.INVALID_IMAGE],
+    [{ recipient: 'Phone', text: 'x', image: 'http://x/a.jpg' }, ERROR_KINDS.INVALID_IMAGE],
     [{ recipient: 'Phone', text: 'x', data: 'from=me' }, ERROR_KINDS.INVALID_DATA],
     [{ recipient: 'Phone', text: 'é'.repeat(2100) }, ERROR_KINDS.TOO_LARGE],
   ];

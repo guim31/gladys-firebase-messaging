@@ -24,8 +24,12 @@ export const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 export const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 export const ASSERTION_LIFETIME_S = 3600;
-// A token is renewed this long before Google says it expires.
+// A token is renewed this long before Google says it expires, in the
+// background while it is still valid: a Gladys message (acked within 5 s)
+// almost never waits for Google's token endpoint.
 export const RENEW_MARGIN_MS = 5 * 60 * 1000;
+// Within this of its expiry, a token is not handed out any more.
+export const EXPIRY_GUARD_MS = 60 * 1000;
 
 // Google project ids: 6 to 30 lowercase letters, digits and hyphens (old
 // projects may carry a domain prefix, "example.com:project").
@@ -153,7 +157,7 @@ export class TokenSource {
     this.account = account;
     this.request = request;
     this.now = now;
-    this.cached = null; // { token, renewAt }
+    this.cached = null; // { token, renewAt, expiresAt }
     this.pending = null;
   }
 
@@ -170,13 +174,19 @@ export class TokenSource {
    * @returns {Promise<string>}
    */
   async get({ timeoutMs = 10_000 } = {}) {
-    if (this.cached && this.now() < this.cached.renewAt) {
+    const now = this.now();
+    if (this.cached && now < this.cached.renewAt) {
       return this.cached.token;
     }
     if (!this.pending) {
       this.pending = this.fetch(timeoutMs).finally(() => {
         this.pending = null;
       });
+    }
+    if (this.cached && now < this.cached.expiresAt - EXPIRY_GUARD_MS) {
+      // Still valid: renewed in the background, a failure said by the next call.
+      this.pending.catch(() => {});
+      return this.cached.token;
     }
     return this.pending;
   }
@@ -210,6 +220,7 @@ export class TokenSource {
     this.cached = {
       token,
       renewAt: started + Math.max(lifetimeMs - RENEW_MARGIN_MS, lifetimeMs / 2),
+      expiresAt: started + lifetimeMs,
     };
     return token;
   }

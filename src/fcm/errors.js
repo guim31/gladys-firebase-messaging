@@ -10,7 +10,6 @@ export const ERROR_KINDS = {
   INVALID_JSON: 'invalid_json',
   NOT_SERVICE_ACCOUNT: 'not_service_account',
   INVALID_PRIVATE_KEY: 'invalid_private_key',
-  INVALID_RECIPIENTS: 'invalid_recipients',
   // Google refuses the service account
   KEY_REFUSED: 'key_refused',
   CLOCK_SKEW: 'clock_skew',
@@ -63,7 +62,6 @@ const REASON_OF_KIND = {
   [ERROR_KINDS.INVALID_JSON]: 'configuration',
   [ERROR_KINDS.NOT_SERVICE_ACCOUNT]: 'configuration',
   [ERROR_KINDS.INVALID_PRIVATE_KEY]: 'configuration',
-  [ERROR_KINDS.INVALID_RECIPIENTS]: 'configuration',
   [ERROR_KINDS.KEY_REFUSED]: 'key',
   [ERROR_KINDS.CLOCK_SKEW]: 'key',
   [ERROR_KINDS.API_DISABLED]: 'key',

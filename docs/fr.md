@@ -34,13 +34,13 @@ Installez l'intégration depuis **Intégrations → Installer depuis GitHub** av
 l'adresse `https://github.com/guim31/gladys-firebase-messaging`, puis
 remplissez sa configuration :
 
-| Champ                    | Quoi saisir                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Compte de service (JSON) | Tout le contenu du fichier téléchargé (ouvrez-le dans un éditeur de texte, copiez tout, collez).               |
-| Destinataires            | Des noms courts pour vos jetons et topics : `Téléphone = dXk…:APA91b…; Famille = /topics/famille`. 20 au plus. |
-| Priorité par défaut      | Normale, ou Haute : Haute réveille un téléphone en économie d'énergie, gardez-la pour l'urgent.                |
-| Plafond quotidien        | Le maximum de notifications envoyées sur 24 heures (100 par défaut) : protège d'une scène qui boucle.          |
-| Langue                   | Langue du titre des messages de Gladys, de la note sur les images et des erreurs des déclencheurs.             |
+| Champ                    | Quoi saisir                                                                                                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compte de service (JSON) | Tout le contenu du fichier téléchargé (ouvrez-le dans un éditeur de texte, copiez tout, collez).                                                                                          |
+| Destinataires            | Des noms courts pour vos jetons et topics : `Téléphone = dXk…:APA91b…; Famille = /topics/famille`. 20 au plus ; une entrée illisible est ignorée, le widget et la vérification le disent. |
+| Priorité par défaut      | Normale, ou Haute : Haute réveille un téléphone en économie d'énergie, gardez-la pour l'urgent.                                                                                           |
+| Plafond quotidien        | Le maximum de notifications envoyées sur 24 heures (100 par défaut) : protège d'une scène qui boucle.                                                                                     |
+| Langue                   | Langue du titre des messages de Gladys, de la note sur les images et des erreurs des déclencheurs.                                                                                        |
 
 Le champ supprime les retours à la ligne du JSON : ce n'est pas grave, le
 fichier reste lisible. Dès l'enregistrement de la configuration, l'intégration
@@ -63,8 +63,7 @@ l'appli est en arrière-plan) et lisez les données :
   Gladys porte `source = gladys`.
 
 Un message avec des données mais sans titre ni texte est un **message de
-données silencieux** : le code de votre appli le reçoit, rien n'est affiché. Sur
-iOS, il est livré si l'appli autorise le traitement en arrière-plan.
+données silencieux** : le code de votre appli le reçoit, rien n'est affiché. Sur iOS, il part comme une notification d'arrière-plan : iOS réveille l'appli si ses notifications d'arrière-plan sont actives, et peut le retarder quand la batterie est faible.
 
 ## Ce que Gladys envoie
 
@@ -83,7 +82,7 @@ iOS, il est livré si l'appli autorise le traitement en arrière-plan.
 Le widget **Firebase Cloud Messaging** indique si Google accepte la clé (ou
 quel réglage manque), les notifications envoyées sur les dernières 24 heures
 face au plafond quotidien, l'heure de la dernière, le dernier échec (un jeton
-mort est nommé : « Jeton expiré: Téléphone »), et un bouton **Vérifier** qui
+mort est nommé : « Jeton plus valide: Téléphone »), et un bouton **Vérifier** qui
 lance la vérification à blanc ci-dessus. La ligne d'échec et le bouton peuvent
 chacun être masqués dans les réglages du widget.
 
@@ -108,12 +107,11 @@ chacun être masqués dans les réglages du widget.
 un jeton, ou `/topics/nom`), le titre, le texte, une image (adresse
 `https://`), des données pour l'appli (`porte=garage; etat=ouvert`, ou un objet
 JSON) et la priorité (vide : celle de la configuration). Les variables de la
-scène sont acceptées. Un échec s'arrête avec un message rouge qui dit pourquoi.
+scène sont acceptées. Un échec s'affiche en rouge avec la raison ; seule cette action échoue, la suite de la scène continue.
 
 ### Idées de scènes
 
-- Quand on sonne, envoyer « Quelqu'un à la porte » avec l'adresse de la
-  capture de la caméra en image et la priorité Haute.
+- Quand on sonne, envoyer « Quelqu'un à la porte » avec la priorité Haute.
 - La nuit, envoyer un message de données silencieux `ecran=off` à la tablette
   murale : votre appli éteint son écran.
 - Avec **Notification Firebase non envoyée** et la raison « jeton plus

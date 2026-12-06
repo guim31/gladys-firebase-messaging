@@ -54,8 +54,6 @@ test('no or bad configuration: said in the status, nothing sent', async (t) => {
   assert.equal(w.fake.connectionStatus.connected, false);
   assert.match(w.fake.connectionStatus.message.en, /no service account/);
   assert.equal(rows(await widget(w)).Firebase, 'Not configured');
-  await w.fake.configUpdated({ ...BASE_CONFIG, recipients: 'Phone = nope' });
-  assert.match(w.fake.connectionStatus.message.de, /Empfängerliste.*: Phone$/);
   await w.fake.configUpdated({ ...BASE_CONFIG, service_account: '{"project_info": {}}' });
   assert.match(w.fake.connectionStatus.message.es, /no es una clave de cuenta de servicio/);
   const ack = await send(w, { recipient: 'Phone', text: 'x' });
@@ -109,7 +107,7 @@ test('a token no longer registered: named in the report, the widget and the trig
     recipient: 'Tablet',
     error: 'the token of Tablet is no longer registered: copy the new one from the app',
   });
-  assert.equal(rows(await widget(w))['Last failure'], 'Token expired: Tablet');
+  assert.equal(rows(await widget(w))['Last failure'], 'Token no longer valid: Tablet');
   // A dead token does not count, and does not turn the status red.
   assert.equal(w.app.history.count(), 0);
   assert.equal(w.fake.connectionStatus.connected, true);
@@ -236,9 +234,9 @@ test('the check finds a dead token: red, named, and shown on the widget', async 
   assert.equal(ack.success, false);
   assert.equal(
     ack.error.fr,
-    'Clé acceptée par Google. Phone: Jeton expiré; Tablet: OK; Family: OK.',
+    'Clé acceptée par Google. Phone: Jeton plus valide; Tablet: OK; Family: OK.',
   );
-  assert.equal(rows(await widget(w))['Last failure'], 'Token expired: Phone');
+  assert.equal(rows(await widget(w))['Last failure'], 'Token no longer valid: Phone');
 });
 
 test('the check with a refused key, or without recipients', async (t) => {
@@ -273,4 +271,45 @@ test('the widget button runs the check; its rows and button can be hidden', asyn
   const bare = await widget(w, { show_last_failure: false, show_check_button: false });
   assert.equal(bare.components.length, 1);
   assert.equal(bare.components[0].items.length, 3);
+});
+
+test('an unreadable entry is ignored: the others keep working, the widget and the check say it', async (t) => {
+  const w = await world(t, {
+    config: { ...BASE_CONFIG, recipients: `${BASE_CONFIG.recipients}; Typo; ${TOKENS.old}` },
+  });
+  assert.equal(w.fake.connectionStatus.connected, true);
+  assert.equal((await send(w, { recipient: 'Phone', text: 'x' })).success, true);
+  assert.equal(rows(await widget(w)).Recipients, '2 ignored');
+  const check = await w.fake.action(ACTION_KEY, {});
+  assert.equal(check.success, false);
+  // A token pasted without a name is shown by its last 6 characters only.
+  assert.match(check.error.en, /Entries ignored \(unreadable or repeated\): Typo, …OLDTK3\.$/);
+  assert.ok(!JSON.stringify(check).includes(TOKENS.old.slice(0, 20)));
+});
+
+test('a successful check does not erase the failure of a real send', async (t) => {
+  const w = await world(t);
+  w.google.queue.push(ANSWERS.quota());
+  await send(w, { recipient: 'Phone', text: 'x' });
+  assert.equal((await w.fake.action(ACTION_KEY, {})).success, true);
+  assert.equal(rows(await widget(w))['Last failure'], 'Too many messages');
+});
+
+test('any answer of FCM after "API disabled" proves the key works: green again', async (t) => {
+  const w = await world(t);
+  w.google.queue.push(ANSWERS.disabled());
+  await send(w, { recipient: 'Phone', text: 'x' });
+  assert.equal(w.fake.connectionStatus.connected, false);
+  w.google.registered.delete(TOKENS.phone);
+  await send(w, { recipient: 'Phone', text: 'x' });
+  assert.equal(w.fake.connectionStatus.connected, true);
+});
+
+test('a refused key stays red across reconnections, without a green blink', async (t) => {
+  const w = await world(t, {
+    config: { ...BASE_CONFIG, service_account: revokedServiceAccountJson() },
+  });
+  await w.gladys.disconnect();
+  await w.gladys.connect();
+  assert.ok(w.fake.connectionStatuses.every((status) => status.connected === false));
 });

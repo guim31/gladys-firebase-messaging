@@ -20,7 +20,7 @@ text, an image, data for the app and a priority.
 - **Scene action** _Send a Firebase notification_: title, text, image address,
   data (`key=value; …` or a JSON object), normal or high priority, to a named
   recipient of the configuration, a token or `/topics/<name>`. Data without
-  title nor text makes a silent data message.
+  title nor text makes a silent data message (an iOS background push).
 - **Gladys messages** (scenes "Send a message", answers of Gladys, system
   messages) forwarded as notifications to the recipient each user picks in
   "My account" (a send-only communication channel).

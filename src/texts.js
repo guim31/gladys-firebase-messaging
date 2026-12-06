@@ -73,12 +73,6 @@ export const ERROR_TEXT = {
     de: 'der private Schlüssel des Dienstkontos ist nicht lesbar',
     es: 'la clave privada de la cuenta de servicio no se puede leer',
   },
-  [ERROR_KINDS.INVALID_RECIPIENTS]: {
-    en: 'the recipient list has an unreadable or repeated entry: %s',
-    fr: 'la liste des destinataires a une entrée illisible ou en double : %s',
-    de: 'die Empfängerliste hat einen unlesbaren oder doppelten Eintrag: %s',
-    es: 'la lista de destinatarios tiene una entrada ilegible o repetida: %s',
-  },
   [ERROR_KINDS.KEY_REFUSED]: {
     en: 'Google refuses the service account (%s): generate a new key',
     fr: 'Google refuse le compte de service (%s) : générez une nouvelle clé',
@@ -203,6 +197,7 @@ export const REPORT_TEXT = {
     noRecipient: 'No recipient in the list yet.',
     ok: 'OK',
     checkFailed: (error) => `Check failed: ${error}.`,
+    ignored: (names) => `Entries ignored (unreadable or repeated): ${names}.`,
   },
   fr: {
     failed: (error) => `Non envoyé : ${error}.`,
@@ -210,6 +205,7 @@ export const REPORT_TEXT = {
     noRecipient: 'Aucun destinataire dans la liste pour l’instant.',
     ok: 'OK',
     checkFailed: (error) => `Vérification impossible : ${error}.`,
+    ignored: (names) => `Entrées ignorées (illisibles ou en double) : ${names}.`,
   },
   de: {
     failed: (error) => `Nicht gesendet: ${error}.`,
@@ -217,6 +213,7 @@ export const REPORT_TEXT = {
     noRecipient: 'Noch kein Empfänger in der Liste.',
     ok: 'OK',
     checkFailed: (error) => `Prüfung fehlgeschlagen: ${error}.`,
+    ignored: (names) => `Ignorierte Einträge (unlesbar oder doppelt): ${names}.`,
   },
   es: {
     failed: (error) => `No enviado: ${error}.`,
@@ -224,6 +221,7 @@ export const REPORT_TEXT = {
     noRecipient: 'Todavía no hay ningún destinatario en la lista.',
     ok: 'OK',
     checkFailed: (error) => `Comprobación fallida: ${error}.`,
+    ignored: (names) => `Entradas ignoradas (ilegibles o repetidas): ${names}.`,
   },
 };
 

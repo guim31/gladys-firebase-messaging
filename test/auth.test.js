@@ -154,14 +154,26 @@ test('the token is cached until 5 minutes before it expires, one request at a ti
   now += 54 * 60 * 1000;
   assert.equal(await tokens.get(), a);
   now += 2 * 60 * 1000; // 56 min: inside the 5 min margin of the 3599 s token
-  assert.notEqual(await tokens.get(), a);
+  // Still valid: handed out at once, renewed in the background.
+  assert.equal(await tokens.get(), a);
+  await tokens.pending;
   assert.equal(google.tokenCalls, 2);
+  const renewed = await tokens.get();
+  assert.notEqual(renewed, a);
+  // Within a minute of its expiry, a token is not handed out: the call waits.
+  google.issued.clear();
+  now += 59 * 60 * 1000;
+  google.tokenQueue.push({ status: 503, headers: {}, body: '' });
+  await assert.rejects(tokens.get(), { kind: ERROR_KINDS.UNAVAILABLE });
+  assert.equal(google.tokenCalls, 2);
+  assert.notEqual(await tokens.get(), renewed);
+  assert.equal(google.tokenCalls, 3);
   tokens.invalidate('another token');
   await tokens.get();
-  assert.equal(google.tokenCalls, 2);
+  assert.equal(google.tokenCalls, 3);
   tokens.invalidate();
   await tokens.get();
-  assert.equal(google.tokenCalls, 3);
+  assert.equal(google.tokenCalls, 4);
 });
 
 test('a key deleted in the console is refused by Google: key_refused', async () => {

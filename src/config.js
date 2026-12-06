@@ -62,6 +62,18 @@ export function parseTarget(text) {
   return TOKEN_PATTERN.test(text) ? { kind: 'token', value: text } : null;
 }
 
+/**
+ * An entry as shown back to the user (statuses, triggers): a text that looks
+ * like a token is cut to its last 6 characters, never printed whole.
+ */
+export function maskEntry(text) {
+  const value = trimmed(text);
+  if (value.length > 30 && !/\s/.test(value)) {
+    return `…${value.slice(-6)}`;
+  }
+  return value.slice(0, MAX_NAME_LENGTH);
+}
+
 /** How a target is named where no name was given: never the whole token. */
 export const targetLabel = ({ kind, value }) =>
   kind === 'topic' ? `/topics/${value}`.slice(0, MAX_NAME_LENGTH) : `…${value.slice(-6)}`;
@@ -85,7 +97,7 @@ export function parseRecipients(value) {
     const name = index === -1 ? '' : entry.slice(0, index).trim();
     const target = index === -1 ? null : parseTarget(entry.slice(index + 1).trim());
     // The error shows the name only: a token is not printed back.
-    const shown = (name || entry).slice(0, MAX_NAME_LENGTH);
+    const shown = maskEntry(name || entry);
     if (!name || name.length > MAX_NAME_LENGTH || !target) {
       errors.push(shown);
     } else if (recipients.some((known) => known.name.toLowerCase() === name.toLowerCase())) {
