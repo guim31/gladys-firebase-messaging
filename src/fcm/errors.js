@@ -93,13 +93,16 @@ export class FcmError extends Error {
    * @param {object} [extra]
    * @param {number} [extra.status] HTTP status, when Google answered
    * @param {string} [extra.detail] a short detail shown to the user (field, recipient name…)
+   * @param {boolean} [extra.keyAccepted] Google authenticated the request before
+   *   refusing it (a recipient or message error): the service account works
    */
-  constructor(kind, message, { status, detail } = {}) {
+  constructor(kind, message, { status, detail, keyAccepted = false } = {}) {
     super(message);
     this.name = 'FcmError';
     this.kind = kind;
     this.status = status;
     this.detail = detail;
+    this.keyAccepted = keyAccepted;
     this.uncertain = kind === ERROR_KINDS.UNCERTAIN;
   }
 }

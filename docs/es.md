@@ -108,7 +108,7 @@ en los ajustes del widget.
 
 **Enviar una notificación de Firebase**: el destinatario (un nombre de la
 lista, un token o `/topics/nombre`), el título, el texto, una imagen
-(dirección `https://`), datos para la aplicación
+(dirección `https://`, mostrada solo con un título o un texto), datos para la aplicación
 (`puerta=garaje; estado=abierto`, o un objeto JSON) y la prioridad (vacía: la
 de la configuración). Se admiten las variables de la escena. Un fallo se muestra en rojo con el motivo; solo falla esta acción, el resto de la escena continúa.
 

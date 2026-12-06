@@ -131,14 +131,16 @@ export function registerHandlers(gladys, options = {}) {
         refreshWidget();
         await publishStatus();
       }
-    } else if (accountError && (!err || err.status !== undefined)) {
-      // A success, or any other answer of Google: the key and the API work.
-      accountError = null;
+    } else if (!err || err.keyAccepted) {
+      // A success, or a refusal FCM made after accepting the token: the key
+      // and the API work. A 429 or a 5xx (token endpoint or FCM) proves
+      // nothing and keeps a refusal.
       keyLog.ok();
-      refreshWidget();
-      await publishStatus();
-    } else if (!err || err.status !== undefined) {
-      keyLog.ok();
+      if (accountError) {
+        accountError = null;
+        refreshWidget();
+        await publishStatus();
+      }
     }
   }
 

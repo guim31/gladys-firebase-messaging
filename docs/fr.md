@@ -105,7 +105,7 @@ chacun être masqués dans les réglages du widget.
 
 **Envoyer une notification Firebase** : le destinataire (un nom de la liste,
 un jeton, ou `/topics/nom`), le titre, le texte, une image (adresse
-`https://`), des données pour l'appli (`porte=garage; etat=ouvert`, ou un objet
+`https://`, affichée seulement avec un titre ou un texte), des données pour l'appli (`porte=garage; etat=ouvert`, ou un objet
 JSON) et la priorité (vide : celle de la configuration). Les variables de la
 scène sont acceptées. Un échec s'affiche en rouge avec la raison ; seule cette action échoue, la suite de la scène continue.
 

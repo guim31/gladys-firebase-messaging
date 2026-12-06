@@ -103,7 +103,7 @@ settings of the widget.
 ### Actions
 
 **Send a Firebase notification**: the recipient (a name of the list, a token,
-or `/topics/name`), the title, the text, an image (`https://` address), data for
+or `/topics/name`), the title, the text, an image (`https://` address, shown with a title or a text only), data for
 the app (`door=garage; state=open`, or a JSON object) and the priority (empty:
 the one of the configuration). Variables of the scene are allowed. A failure shows in red with the reason; only this action fails, the rest of the scene goes on.
 

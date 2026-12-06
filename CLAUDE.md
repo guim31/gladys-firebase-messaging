@@ -290,6 +290,9 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `notification`, `message_type`, `google*`, `gcm*`. `apns-priority: 10` refusé par Apple sans alerte : un
   message sans titre ni texte part en push d'arrière-plan iOS (`apns-push-type: background`,
   `aps.content-available: 1`, priorité 5), sinon iOS ne réveille pas l'appli.
+  Une image sans titre ni texte est donc ignorée (elle mélangerait notification et push d'arrière-plan).
+- Le statut rouge d'un compte refusé ne repasse au vert que sur un succès ou un refus de FCM postérieur à
+  l'authentification (`keyAccepted` posé par `sendError`) : un 429 ou un 5xx ne prouve rien.
 - **Une seule échéance par envoi** (jeton + requête + nouvel essai sur 401, horloge monotone injectable) : un
   message Gladys doit être acquitté en 5 s. Le jeton est renouvelé en arrière-plan 5 min avant expiration, tant
   qu'il est encore valide.

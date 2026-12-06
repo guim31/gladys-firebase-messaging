@@ -123,12 +123,14 @@ export function buildMessage({ recipient, title, body, image, data, priority }) 
   if (body) {
     notification.body = body;
   }
-  if (image) {
+  // What iOS shows as an alert: a title or a text (an image alone is not one).
+  const hasAlert = Boolean(title || body);
+  // Without an alert the message is a background push: an image would mix a
+  // visible notification into it (and Apple refuses the pair), so it is dropped.
+  if (image && hasAlert) {
     notification.image = image;
   }
   const hasNotification = Object.keys(notification).length > 0;
-  // What iOS shows as an alert: a title or a text (an image alone is not one).
-  const hasAlert = Boolean(title || body);
   const high = priority === 'high';
   return {
     [recipient.kind]: recipient.value,

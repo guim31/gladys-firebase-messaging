@@ -147,6 +147,10 @@ test('the API disabled in the project turns the status red until a message goes'
   await send(w, { recipient: 'Phone', text: 'x' });
   assert.equal(w.fake.connectionStatus.connected, false);
   assert.match(w.fake.connectionStatus.message.en, /Firebase Cloud Messaging API is disabled/);
+  // A 429 or a 5xx proves nothing about the key: the status stays red.
+  w.google.queue.push(ANSWERS.quota());
+  await send(w, { recipient: 'Phone', text: 'x' });
+  assert.equal(w.fake.connectionStatus.connected, false);
   await send(w, { recipient: 'Phone', text: 'x' });
   assert.equal(w.fake.connectionStatus.connected, true);
 });

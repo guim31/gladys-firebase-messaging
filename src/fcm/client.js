@@ -64,14 +64,17 @@ export function sendError({ status, body }, message = {}) {
       ...extra,
     });
 
+  // These refusals come after FCM accepted the access token: they prove the
+  // service account works (a 429 or a 5xx proves nothing).
+  const accepted = { keyAccepted: true };
   if (fcmCode === 'UNREGISTERED' || (status === 404 && !message.topic)) {
-    return make(ERROR_KINDS.UNREGISTERED);
+    return make(ERROR_KINDS.UNREGISTERED, accepted);
   }
   if (fcmCode === 'SENDER_ID_MISMATCH') {
-    return make(ERROR_KINDS.WRONG_PROJECT);
+    return make(ERROR_KINDS.WRONG_PROJECT, accepted);
   }
   if (fcmCode === 'THIRD_PARTY_AUTH_ERROR') {
-    return make(ERROR_KINDS.THIRD_PARTY_AUTH);
+    return make(ERROR_KINDS.THIRD_PARTY_AUTH, accepted);
   }
   if (fcmCode === 'QUOTA_EXCEEDED' || status === 429) {
     return make(ERROR_KINDS.THROTTLED);
@@ -84,10 +87,10 @@ export function sendError({ status, body }, message = {}) {
     return make(disabled ? ERROR_KINDS.API_DISABLED : ERROR_KINDS.PERMISSION_DENIED);
   }
   if (status === 400 && /registration token/i.test(text)) {
-    return make(ERROR_KINDS.INVALID_RECIPIENT);
+    return make(ERROR_KINDS.INVALID_RECIPIENT, accepted);
   }
   if (status >= 400 && status < 500) {
-    return make(ERROR_KINDS.REFUSED, { detail: text.slice(0, 80) || label });
+    return make(ERROR_KINDS.REFUSED, { ...accepted, detail: text.slice(0, 80) || label });
   }
   // 5xx: FCM says to retry later; the message was not taken.
   return make(ERROR_KINDS.UNAVAILABLE);

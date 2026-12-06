@@ -107,7 +107,7 @@ Einstellungen des Widgets ausblenden.
 
 **Firebase-Benachrichtigung senden**: der Empfänger (ein Name aus der Liste,
 ein Token oder `/topics/name`), der Titel, der Text, ein Bild
-(`https://`-Adresse), Daten für die App (`tuer=garage; zustand=offen` oder ein
+(`https://`-Adresse, nur mit Titel oder Text angezeigt), Daten für die App (`tuer=garage; zustand=offen` oder ein
 JSON-Objekt) und die Priorität (leer: die der Konfiguration). Variablen der
 Szene sind erlaubt. Ein Fehler erscheint rot mit dem Grund; nur diese Aktion schlägt fehl, der Rest der Szene läuft weiter.
 

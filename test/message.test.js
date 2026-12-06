@@ -119,8 +119,15 @@ test('priority: high wakes Android, Apple and browsers; Apple keeps 5 without an
     headers: { 'apns-priority': '5', 'apns-push-type': 'background' },
     payload: { aps: { 'content-available': 1 } },
   });
-  const imageOnly = buildMessage({ recipient, image: 'https://x/a.jpg', priority: 'high' });
-  assert.equal(imageOnly.apns.headers['apns-priority'], '5');
+  // An image without a title or a text is dropped: the message stays a pure background push.
+  const imageAndData = buildMessage({
+    recipient,
+    image: 'https://x/a.jpg',
+    data: { a: '1' },
+    priority: 'high',
+  });
+  assert.equal(imageAndData.notification, undefined);
+  assert.deepEqual(imageAndData.apns, silent.apns);
   assert.deepEqual(buildMessage({ recipient, body: 'B', priority: 'normal' }).android, {
     priority: 'NORMAL',
   });
