@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 
 - Push notifications to your own apps through Firebase Cloud Messaging (HTTP
@@ -32,4 +34,5 @@ the notes of the version's GitHub Release.
   service account, the clock is off or the FCM API is disabled.
 - Documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-firebase-messaging/commits/main
+[Unreleased]: https://github.com/guim31/gladys-firebase-messaging/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-firebase-messaging/releases/tag/v1.0.0
