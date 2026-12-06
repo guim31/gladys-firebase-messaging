@@ -1,67 +1,157 @@
-# Template de démonstration
+# Firebase Cloud Messaging
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Envoyez des notifications push depuis Gladys vers **vos propres applis** (une
+appli compagnon personnelle, une appli maison écrite en Flutter, React Native,
+Kotlin ou Swift, une appli web) via Firebase Cloud Messaging (FCM), avec l'API
+officielle HTTP v1 de Google. Une scène envoie une notification (titre, texte,
+image, données pour l'appli, priorité) à un téléphone ou à un topic, et Gladys
+peut aussi vous envoyer ses propres messages par ce biais.
 
-## Ce que vous obtenez
+> **Développée sans le matériel : vos retours sont les bienvenus.** Cette
+> intégration a été testée contre les vrais serveurs de Google (compte de
+> service inconnu, jeton invalide) mais sans vrai projet Firebase ni
+> téléphone : l'envoi réussi a été testé contre un FCM simulé, construit
+> d'après la documentation de Google. Si quelque chose ne marche pas comme
+> décrit, dites-le sur le [forum Gladys](https://community.gladysassistant.com)
+> ou dans les [issues](https://github.com/guim31/gladys-firebase-messaging/issues).
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Ce qu'il faut
 
-## Configuration
+- Gladys Assistant 5.2.0 ou plus récent, avec un accès à Internet.
+- Un **projet Firebase** avec une appli qui reçoit les messages FCM : l'appli
+  obtient un **jeton d'enregistrement** du SDK Firebase (`getToken()`), ou
+  s'abonne à un **topic**. Cette intégration ne fournit pas l'appli.
+- Une **clé de compte de service** de ce projet : dans la
+  [console Firebase](https://console.firebase.google.com/), **Paramètres du
+  projet → Comptes de service → Générer une nouvelle clé privée**. Un fichier
+  JSON est téléchargé. L'**API Firebase Cloud Messaging (V1)** doit être
+  activée dans le projet (elle l'est par défaut dans les nouveaux projets ;
+  voir **Paramètres du projet → Cloud Messaging**).
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+## Installation
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Installez l'intégration depuis **Intégrations → Installer depuis GitHub** avec
+l'adresse `https://github.com/guim31/gladys-firebase-messaging`, puis
+remplissez sa configuration :
 
-## Actions
+| Champ                    | Quoi saisir                                                                                                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compte de service (JSON) | Tout le contenu du fichier téléchargé (ouvrez-le dans un éditeur de texte, copiez tout, collez).                                                                                          |
+| Destinataires            | Des noms courts pour vos jetons et topics : `Téléphone = dXk…:APA91b…; Famille = /topics/famille`. 20 au plus ; une entrée illisible est ignorée, le widget et la vérification le disent. |
+| Priorité par défaut      | Normale, ou Haute : Haute réveille un téléphone en économie d'énergie, gardez-la pour l'urgent.                                                                                           |
+| Plafond quotidien        | Le maximum de notifications envoyées sur 24 heures (100 par défaut) : protège d'une scène qui boucle.                                                                                     |
+| Langue                   | Langue du titre des messages de Gladys, de la note sur les images et des erreurs des déclencheurs.                                                                                        |
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Le champ supprime les retours à la ligne du JSON : ce n'est pas grave, le
+fichier reste lisible. Dès l'enregistrement de la configuration, l'intégration
+demande un jeton d'accès à Google : le statut de l'intégration passe au rouge,
+avec la raison, si Google refuse la clé.
 
-## Scènes
+Appuyez ensuite sur **Vérifier la clé et les destinataires** : l'intégration
+demande un jeton à Google, puis teste chaque destinataire de la liste à blanc
+(FCM valide le message, personne n'est notifié, rien n'est compté). La réponse
+liste chaque destinataire : `OK`, ou la raison de l'échec (un jeton plus
+enregistré, un jeton d'un autre projet).
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+### Côté appli
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+Dans votre appli, affichez la notification (le système s'en charge quand
+l'appli est en arrière-plan) et lisez les données :
+
+- `notification.title`, `notification.body`, `notification.image` ;
+- `data` : les paires clé/valeur de la scène, toutes en texte ; un message de
+  Gladys porte `source = gladys`.
+
+Un message avec des données mais sans titre ni texte est un **message de
+données silencieux** : le code de votre appli le reçoit, rien n'est affiché. Sur iOS, il part comme une notification d'arrière-plan : iOS réveille l'appli si ses notifications d'arrière-plan sont actives, et peut le retarder quand la batterie est faible.
+
+## Ce que Gladys envoie
+
+- **Vos messages Gladys** (les messages de vos scènes, les réponses de Gladys,
+  ses messages système) : seulement si vous remplissez **Mon destinataire**
+  dans votre profil Gladys, sous le bloc Firebase de « Mon compte » : un nom de
+  la liste des destinataires, ou le jeton de votre appli. Une priorité peut
+  aussi être choisie. Le message s'affiche avec le titre « Gladys », son
+  Markdown converti en texte simple ; au-delà de 4 Ko il est coupé avec « … »,
+  et une image de caméra est remplacée par une courte note (FCM ne prend que
+  l'adresse d'une image).
+- **Les notifications de l'action de scène.**
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le widget **Firebase Cloud Messaging** indique si Google accepte la clé (ou
+quel réglage manque), les notifications envoyées sur les dernières 24 heures
+face au plafond quotidien, l'heure de la dernière, le dernier échec (un jeton
+mort est nommé : « Jeton plus valide: Téléphone »), et un bouton **Vérifier** qui
+lance la vérification à blanc ci-dessus. La ligne d'échec et le bouton peuvent
+chacun être masqués dans les réglages du widget.
+
+## Scènes
+
+### Déclencheurs
+
+- **Notification Firebase non envoyée** : une notification d'une scène ou de
+  Gladys n'a pas pu être envoyée. Filtres : la raison (configuration
+  incomplète, compte de service refusé, jeton plus enregistré, destinataire
+  refusé, message refusé, plafond quotidien atteint, trop de messages pour FCM,
+  Google indisponible, pas de réponse de FCM) et qui l'a envoyée. Variables :
+  `reason`, `origin`, `recipient`, `error`. Au plus une fois par raison toutes
+  les 15 minutes, pour qu'une scène qui y répond ne boucle pas.
+- **Plafond quotidien Firebase atteint** : les notifications des dernières
+  24 heures ont atteint le plafond de la configuration. Une fois, jusqu'à ce
+  que le compte redescende. Variable : `limit`.
+
+### Actions
+
+**Envoyer une notification Firebase** : le destinataire (un nom de la liste,
+un jeton, ou `/topics/nom`), le titre, le texte, une image (adresse
+`https://`, affichée seulement avec un titre ou un texte), des données pour l'appli (`porte=garage; etat=ouvert`, ou un objet
+JSON) et la priorité (vide : celle de la configuration). Les variables de la
+scène sont acceptées. Un échec s'affiche en rouge avec la raison ; seule cette action échoue, la suite de la scène continue.
+
+### Idées de scènes
+
+- Quand on sonne, envoyer « Quelqu'un à la porte » avec la priorité Haute.
+- La nuit, envoyer un message de données silencieux `ecran=off` à la tablette
+  murale : votre appli éteint son écran.
+- Avec **Notification Firebase non envoyée** et la raison « jeton plus
+  enregistré », vous envoyer un message Gladys par un autre canal : l'appli a
+  été réinstallée et son nouveau jeton doit être recopié.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« Google refuse le compte de service »** : la clé a été supprimée dans la
+  console, ou le compte de service a été retiré. Générez une nouvelle clé et
+  collez-la.
+- **« L'horloge de la machine Gladys est fausse »** : Google refuse une requête
+  signée décalée de plus de quelques minutes. Remettez la machine à l'heure
+  (NTP).
+- **« L'API Firebase Cloud Messaging est désactivée »** : activez **Firebase
+  Cloud Messaging API** dans la console Google Cloud du projet.
+- **« Le jeton de … n'est plus enregistré »** : l'appli a été désinstallée,
+  réinstallée ou ses données effacées ; son jeton a changé. Recopiez le nouveau
+  jeton de l'appli dans la liste des destinataires.
+- **« Le jeton de … appartient à un autre projet Firebase »** : le compte de
+  service et l'appli ne sont pas dans le même projet.
+- **Envoyé, mais rien ne s'affiche sur le téléphone** : quand l'appli est au
+  premier plan, le système n'affiche pas la notification : c'est à votre appli
+  de le faire. Vérifiez que l'appli demande l'autorisation des notifications
+  (Android 13+, iOS).
+- **« Pas de réponse de FCM »** : la requête est partie mais aucune réponse
+  n'est revenue. La notification est peut-être arrivée : elle n'est pas
+  renvoyée.
+
+## Limites
+
+- Les notifications passent par les serveurs de Google : il faut Internet, et
+  elles ne sont pas chiffrées de bout en bout. N'y mettez pas de secrets.
+- 4 Ko de titre, texte et données au plus par message ; l'image doit être une
+  adresse publique. FCM est gratuit ; Google limite un même appareil à environ
+  240 messages par minute et un projet à 600 000 par minute, et baisse la
+  priorité Haute des applis qui envoient beaucoup de messages prioritaires
+  jamais affichés (Android).
+- Un destinataire par notification (un topic touche tous ses abonnés) ; les
+  conditions sur les topics ne sont pas proposées.
+- Envoi seulement : l'appli ne peut pas répondre à Gladys par cette
+  intégration.
+- Sans lien avec Google. Firebase est une marque de Google LLC.

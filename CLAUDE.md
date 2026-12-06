@@ -31,16 +31,20 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+index.js                          SDK wiring only: registerHandlers() then connect()
+src/app.js                        handlers: scene action, onSendMessage, check action, widget, triggers, cap
+src/fcm/auth.js                   service account JSON → RS256 JWT → OAuth 2 token (cached), node:crypto only
+src/fcm/client.js                 POST messages:send, FCM error codes → error kinds, one retry on a stale token
+src/fcm/errors.js                 error kinds, the account kinds (red status), trigger reasons
+src/fcm/http.js                   HTTPS POST with a deadline; says whether the body left (error.sent)
+src/message.js                    scene fields / Gladys message / check → FCM `message` (priority, 4 KB, Markdown)
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults), recipient list, "My account"
+src/history.js                    sliding 24 h count, last sent, last failure (persisted by src/store.js)
+src/store.js, src/log.js          /data/fcm-state.json; repeated failures logged once
+src/texts.js, src/widgets.js      four-language texts; the dashboard widget
+gladys-assistant-integration.json manifest (type communication, contact_schema, scene action, triggers, widget)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, fake Gladys of the SDK + test/helpers/fakeGoogle.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +263,39 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Firebase Cloud Messaging (intégration)
+
+- Type `communication` (`messaging.receive: false`) : c'est le seul moyen de recevoir les messages de Gladys
+  (`onSendMessage`), et ce type **n'a pas d'appareils** (pas d'écran Appareils/Découverte). Les « appareils »
+  demandés par le brief (messages sur 24 h, dernier envoi, dernière erreur) sont donc dans le widget, la dernière
+  erreur nommant le destinataire. `gladys_version >=5.2.0` : le type et `contact_schema` sont dans la 5.2.0 (le
+  clone partiel du cœur ne permet pas de remonter plus loin).
+- **Une action de scène résout ses `outputs` déclarés** (SDK) : renvoyer le compte rendu multilingue le fait
+  passer pour des sorties. On ne renvoie rien ; un échec lève `ActionFailure`.
+- OAuth 2 : JWT RS256 `{ iss: client_email, scope, aud: https://oauth2.googleapis.com/token, iat, exp }`, signé
+  par `node:crypto`, échangé contre un jeton d'accès (3599 s, renouvelé 5 min avant). Le `token_uri` du JSON est
+  ignoré. Réponses réelles relevées le 06/12/2026 sans compte (`test/fixtures/fcm/`) : compte de service inconnu
+  → 400 `invalid_grant` « Invalid grant: account not found » ; jeton d'accès invalide → 401 `UNAUTHENTICATED`
+  sans détail FcmError. Le champ `secret` du formulaire supprime les retours à la ligne : le JSON reste valide
+  (les `\n` de la clé sont échappés dans le fichier).
+- Codes d'erreur FCM (`details[].errorCode`) : `UNREGISTERED` = jeton mort (ni compté, ni statut rouge, signalé
+  par le déclencheur `delivery_failed` raison `unregistered` et par le widget) ; `SENDER_ID_MISMATCH`,
+  `INVALID_ARGUMENT`, `QUOTA_EXCEEDED`, `THIRD_PARTY_AUTH_ERROR`, `UNAVAILABLE`/`INTERNAL`. 401 sans
+  `THIRD_PARTY_AUTH_ERROR` : un nouveau jeton, un seul nouvel essai. 403 `SERVICE_DISABLED` = API désactivée.
+  Clé refusée, horloge fausse, API désactivée, droit manquant : statut rouge jusqu'au prochain succès.
+- `validate_only: true` fait toutes les vérifications (jeton enregistré compris) sans rien livrer : c'est
+  l'action « Vérifier », qui ne compte pas dans le plafond.
+- 4096 octets de `notification` + `data` au plus ; valeurs de `data` en texte ; clés réservées `from`,
+  `notification`, `message_type`, `google*`, `gcm*`. `apns-priority: 10` refusé par Apple sans alerte : un
+  message sans titre ni texte part en push d'arrière-plan iOS (`apns-push-type: background`,
+  `aps.content-available: 1`, priorité 5), sinon iOS ne réveille pas l'appli.
+  Une image sans titre ni texte est donc ignorée (elle mélangerait notification et push d'arrière-plan).
+- Le statut rouge d'un compte refusé ne repasse au vert que sur un succès ou un refus de FCM postérieur à
+  l'authentification (`keyAccepted` posé par `sendError`) : un 429 ou un 5xx ne prouve rien.
+- **Une seule échéance par envoi** (jeton + requête + nouvel essai sur 401, horloge monotone injectable) : un
+  message Gladys doit être acquitté en 5 s. Le jeton est renouvelé en arrière-plan 5 min avant expiration, tant
+  qu'il est encore valide.
+- Une entrée illisible de la liste des destinataires est ignorée (widget, vérification, journal) sans bloquer les
+  autres ; seul un compte de service invalide bloque les envois. Un jeton n'est jamais réaffiché en entier
+  (`maskEntry` : 6 derniers caractères).
