@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-firebase-messaging",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Gladys Assistant integration: push notifications to your own apps with Firebase Cloud Messaging (HTTP v1).",
   "type": "module",
   "main": "index.js",
   "scripts": {

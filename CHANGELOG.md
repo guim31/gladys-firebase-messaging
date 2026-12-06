@@ -12,6 +12,28 @@ the notes of the version's GitHub Release.
 
 ### Added
 
+- Push notifications to your own apps through Firebase Cloud Messaging (HTTP
+  v1 API), authenticated with the JSON key of a service account (OAuth 2
+  token signed in the container, cached).
+- Scene action "Send a Firebase notification": title, text, image, data for
+  the app, normal or high priority, to a named recipient (registration token
+  or topic), a token or `/topics/<name>`; data alone makes a silent message.
+- Gladys messages forwarded as notifications to the recipient each user picks
+  in "My account" (Markdown turned into plain text, long texts cut to 4 KB).
+- Action "Check the key and the recipients" and a widget button: every
+  recipient tried as a dry run (`validate_only`), dead tokens named, nobody
+  notified.
+- A daily cap over a sliding 24 hours, and the triggers "Firebase daily cap
+  reached" and "Firebase notification not sent" (filtered by reason, including
+  a token no longer registered, and by origin).
+- Dashboard widget: key state, notifications sent over 24 h against the cap,
+  last one, last failure, check button.
+- The connection status turns red, with the reason, when Google refuses the
+  service account, the clock is off or the FCM API is disabled.
+- Documentation in English, French, German and Spanish.
+
+### Added
+
 - A working example of scene triggers, scene actions and dashboard widgets
   (Gladys 5.1.0 or later).
 - `CHANGELOG.md`, rolled by the Release workflow.

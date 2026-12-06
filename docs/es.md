@@ -1,0 +1,161 @@
+# Firebase Cloud Messaging
+
+Envíe notificaciones push desde Gladys a **sus propias aplicaciones** (una
+aplicación personal de acompañamiento, una aplicación doméstica hecha por usted
+en Flutter, React Native, Kotlin o Swift, una aplicación web) mediante Firebase
+Cloud Messaging (FCM), con la API oficial HTTP v1 de Google. Una escena envía
+una notificación (título, texto, imagen, datos para la aplicación, prioridad) a
+un teléfono o a un tema, y Gladys también puede enviarle sus propios mensajes
+por esta vía.
+
+> **Desarrollada sin el hardware: se agradecen sus comentarios.** Esta
+> integración se probó contra los servidores reales de Google (cuenta de
+> servicio desconocida, token no válido), pero sin un proyecto de Firebase real
+> ni un teléfono: el envío correcto se probó contra un FCM simulado, construido
+> a partir de la documentación de Google. Si algo no funciona como se describe,
+> indíquelo en el [foro de Gladys](https://community.gladysassistant.com) o en
+> las [issues](https://github.com/guim31/gladys-firebase-messaging/issues).
+
+## Lo que necesita
+
+- Gladys Assistant 5.2.0 o posterior, con acceso a Internet.
+- Un **proyecto de Firebase** con una aplicación que recibe mensajes FCM: la
+  aplicación obtiene un **token de registro** del SDK de Firebase
+  (`getToken()`) o se suscribe a un **tema** (topic). Esta integración no
+  proporciona la aplicación.
+- Una **clave de cuenta de servicio** de ese proyecto: en la
+  [consola de Firebase](https://console.firebase.google.com/), **Configuración
+  del proyecto → Cuentas de servicio → Generar nueva clave privada**. Se
+  descarga un archivo JSON. La **API Firebase Cloud Messaging (V1)** debe estar
+  activada en el proyecto (lo está por defecto en los proyectos nuevos; vea
+  **Configuración del proyecto → Cloud Messaging**).
+
+## Instalación
+
+Instale la integración desde **Integraciones → Instalar desde GitHub** con la
+dirección `https://github.com/guim31/gladys-firebase-messaging` y luego
+rellene su configuración:
+
+| Campo                     | Qué introducir                                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Cuenta de servicio (JSON) | Todo el contenido del archivo descargado (ábralo en un editor de texto, copie todo y péguelo).                  |
+| Destinatarios             | Nombres cortos para sus tokens y temas: `Teléfono = dXk…:APA91b…; Familia = /topics/familia`. 20 como máximo.   |
+| Prioridad predeterminada  | Normal o Alta: Alta despierta un teléfono en ahorro de energía, resérvela para lo urgente.                      |
+| Límite diario             | El máximo de notificaciones enviadas en 24 horas (100 por defecto): protege de una escena en bucle.             |
+| Idioma                    | Idioma del título de los mensajes de Gladys, de la nota sobre imágenes y de los errores de los desencadenantes. |
+
+El campo elimina los saltos de línea del JSON: no pasa nada, el archivo sigue
+siendo legible. En cuanto se guarda la configuración, la integración pide un
+token de acceso a Google: el estado de la integración pasa a rojo, con el
+motivo, si Google rechaza la clave.
+
+Pulse después **Comprobar la clave y los destinatarios**: la integración pide
+un token a Google y luego comprueba cada destinatario de la lista en
+simulación (FCM valida el mensaje, no se notifica a nadie, no se cuenta nada).
+La respuesta muestra cada destinatario: `OK`, o el motivo del fallo (un token
+ya no registrado, un token de otro proyecto).
+
+### En su aplicación
+
+En su aplicación, muestre la notificación (el sistema lo hace cuando la
+aplicación está en segundo plano) y lea los datos:
+
+- `notification.title`, `notification.body`, `notification.image`;
+- `data`: los pares clave/valor de la escena, todos como texto; un mensaje de
+  Gladys lleva `source = gladys`.
+
+Un mensaje con datos pero sin título ni texto es un **mensaje de datos
+silencioso**: el código de su aplicación lo recibe, no se muestra nada. En iOS
+se entrega si la aplicación permite el procesamiento en segundo plano.
+
+## Lo que envía Gladys
+
+- **Sus mensajes de Gladys** (los mensajes de sus escenas, las respuestas de
+  Gladys, sus mensajes del sistema): solo si rellena **Mi destinatario** en su
+  perfil de Gladys, en el bloque Firebase de «Mi cuenta»: un nombre de la lista
+  de destinatarios o el token de su aplicación. También puede elegir una
+  prioridad. El mensaje se muestra con el título «Gladys» y su Markdown
+  convertido en texto simple; si supera 4 KB se corta con «…», y una imagen de
+  cámara se sustituye por una nota breve (FCM solo admite la dirección de una
+  imagen).
+- **Las notificaciones de la acción de escena.**
+
+## Panel
+
+El widget **Firebase Cloud Messaging** muestra si Google acepta la clave (o
+qué ajuste falta), las notificaciones enviadas en las últimas 24 horas frente
+al límite diario, la hora de la última, el último fallo (un token caducado se
+nombra: «Token caducado: Teléfono») y un botón **Comprobar** que lanza la
+simulación anterior. La línea de fallo y el botón pueden ocultarse por separado
+en los ajustes del widget.
+
+## Escenas
+
+### Desencadenantes
+
+- **Notificación de Firebase no enviada**: no se ha podido enviar una
+  notificación de una escena o de Gladys. Filtros: el motivo (configuración
+  incompleta, cuenta de servicio rechazada, token ya no registrado,
+  destinatario rechazado, mensaje rechazado, límite diario alcanzado,
+  demasiados mensajes para FCM, Google no disponible, sin respuesta de FCM) y
+  quién la envió. Variables: `reason`, `origin`, `recipient`, `error`. Como
+  máximo una vez por motivo cada 15 minutos, para que una escena que responda
+  no entre en bucle.
+- **Límite diario de Firebase alcanzado**: las notificaciones de las últimas
+  24 horas han alcanzado el límite de la configuración. Una vez, hasta que el
+  número baje. Variable: `limit`.
+
+### Acciones
+
+**Enviar una notificación de Firebase**: el destinatario (un nombre de la
+lista, un token o `/topics/nombre`), el título, el texto, una imagen
+(dirección `https://`), datos para la aplicación
+(`puerta=garaje; estado=abierto`, o un objeto JSON) y la prioridad (vacía: la
+de la configuración). Se admiten las variables de la escena. Un fallo se
+detiene con un mensaje rojo que indica el motivo.
+
+### Ideas de escenas
+
+- Cuando suene el timbre, enviar «Alguien en la puerta» con la dirección de la
+  captura de la cámara como imagen y la prioridad Alta.
+- Por la noche, enviar un mensaje de datos silencioso `pantalla=off` a la
+  tableta de pared: su aplicación apaga la pantalla.
+- Con **Notificación de Firebase no enviada** y el motivo «token ya no
+  registrado», enviarse un mensaje de Gladys por otro canal: la aplicación se
+  reinstaló y hay que copiar su nuevo token.
+
+## Solución de problemas
+
+- **«Google rechaza la cuenta de servicio»**: la clave se eliminó en la
+  consola o se retiró la cuenta de servicio. Genere una clave nueva y péguela.
+- **«El reloj de la máquina de Gladys no está en hora»**: Google rechaza una
+  solicitud firmada desfasada más de unos minutos. Ponga en hora la máquina
+  (NTP).
+- **«La API Firebase Cloud Messaging está desactivada»**: active **Firebase
+  Cloud Messaging API** en la consola de Google Cloud del proyecto.
+- **«El token de … ya no está registrado»**: la aplicación se desinstaló, se
+  reinstaló o se borraron sus datos; su token cambió. Copie el nuevo token de
+  la aplicación en la lista de destinatarios.
+- **«El token de … pertenece a otro proyecto de Firebase»**: la cuenta de
+  servicio y la aplicación no pertenecen al mismo proyecto.
+- **Enviado, pero no aparece nada en el teléfono**: con la aplicación en primer
+  plano, el sistema no muestra la notificación: debe hacerlo su aplicación.
+  Compruebe que la aplicación pide el permiso de notificaciones (Android 13+,
+  iOS).
+- **«Sin respuesta de FCM»**: la solicitud salió pero no volvió ninguna
+  respuesta. Puede que la notificación haya llegado: no se reenvía.
+
+## Límites
+
+- Las notificaciones pasan por los servidores de Google: hace falta Internet y
+  no están cifradas de extremo a extremo. No envíe secretos en ellas.
+- 4 KB de título, texto y datos como máximo por mensaje; la imagen debe ser una
+  dirección pública. FCM es gratuito; Google limita un mismo dispositivo a unos
+  240 mensajes por minuto y un proyecto a 600 000 por minuto, y reduce la
+  prioridad Alta de las aplicaciones que envían muchos mensajes prioritarios
+  que nadie ve (Android).
+- Un destinatario por notificación (un tema llega a todos sus suscriptores);
+  no se ofrecen condiciones sobre temas.
+- Solo envío: la aplicación no puede responder a Gladys mediante esta
+  integración.
+- Sin relación con Google. Firebase es una marca de Google LLC.

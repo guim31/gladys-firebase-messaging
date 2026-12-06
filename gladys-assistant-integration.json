@@ -1,177 +1,718 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "communication",
+  "name": "Firebase Cloud Messaging",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Push notifications to your own apps with Firebase Cloud Messaging, from scenes and Gladys messages.",
+    "fr": "Notifications push vers vos applis via Firebase Cloud Messaging, depuis les scènes et Gladys.",
+    "de": "Push-Benachrichtigungen an deine eigenen Apps über Firebase Cloud Messaging, aus Szenen und Gladys.",
+    "es": "Notificaciones push a sus propias aplicaciones con Firebase Cloud Messaging, desde escenas y Gladys."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-firebase-messaging:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-firebase-messaging/main/cover.png",
+  "categories": ["notifications", "services"],
+  "transports": ["cloud"],
+  "messaging": {
+    "receive": false
+  },
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect Firebase",
+        "fr": "Connecter Firebase",
+        "de": "Firebase verbinden",
+        "es": "Conectar Firebase"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "In the Firebase console of the project of your app: Project settings → Service accounts → Generate new private key. Paste the whole JSON file below, then list the tokens or topics to notify.",
+        "fr": "Dans la console Firebase du projet de votre appli : Paramètres du projet → Comptes de service → Générer une nouvelle clé privée. Collez le fichier JSON entier ci-dessous, puis listez les jetons ou topics à notifier.",
+        "de": "In der Firebase-Konsole des Projekts deiner App: Projekteinstellungen → Dienstkonten → Neuen privaten Schlüssel generieren. Füge die ganze JSON-Datei unten ein und liste dann die Tokens oder Topics auf, die benachrichtigt werden sollen.",
+        "es": "En la consola de Firebase del proyecto de su aplicación: Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada. Pegue el archivo JSON completo a continuación y luego indique los tokens o temas que se notificarán."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://console.firebase.google.com/",
+          "label": {
+            "en": "Firebase console",
+            "fr": "Console Firebase",
+            "de": "Firebase-Konsole",
+            "es": "Consola de Firebase"
+          }
+        },
+        {
+          "url": "https://firebase.google.com/docs/cloud-messaging/server",
+          "label": {
+            "en": "FCM server documentation",
+            "fr": "Documentation serveur FCM",
+            "de": "FCM-Serverdokumentation",
+            "es": "Documentación de servidor de FCM"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "service_account",
+      "type": "secret",
+      "label": {
+        "en": "Service account (JSON)",
+        "fr": "Compte de service (JSON)",
+        "de": "Dienstkonto (JSON)",
+        "es": "Cuenta de servicio (JSON)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The whole content of the downloaded file. Stored by Gladys, never written in the logs.",
+        "fr": "Tout le contenu du fichier téléchargé. Conservé par Gladys, jamais écrit dans les journaux.",
+        "de": "Der ganze Inhalt der heruntergeladenen Datei. Von Gladys gespeichert, nie in die Protokolle geschrieben.",
+        "es": "Todo el contenido del archivo descargado. Lo guarda Gladys, nunca se escribe en los registros."
+      },
+      "placeholder": {
+        "en": "{\"type\": \"service_account\", …}",
+        "fr": "{\"type\": \"service_account\", …}",
+        "de": "{\"type\": \"service_account\", …}",
+        "es": "{\"type\": \"service_account\", …}"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "recipients",
+      "type": "string",
+      "label": {
+        "en": "Recipients",
+        "fr": "Destinataires",
+        "de": "Empfänger",
+        "es": "Destinatarios"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Name = registration token, or Name = /topics/topic, separated by semicolons, e.g. \"Phone = dXk…; Family = /topics/family\". 20 at most.",
+        "fr": "Nom = jeton d'enregistrement, ou Nom = /topics/topic, séparés par des points-virgules, par ex. « Téléphone = dXk…; Famille = /topics/famille ». 20 au plus.",
+        "de": "Name = Registrierungstoken oder Name = /topics/Topic, durch Semikolons getrennt, z. B. „Telefon = dXk…; Familie = /topics/familie“. Höchstens 20.",
+        "es": "Nombre = token de registro, o Nombre = /topics/tema, separados por punto y coma, p. ej. «Teléfono = dXk…; Familia = /topics/familia». 20 como máximo."
+      },
+      "placeholder": {
+        "en": "Phone = token from the app",
+        "fr": "Téléphone = jeton de l'appli",
+        "de": "Telefon = Token aus der App",
+        "es": "Teléfono = token de la aplicación"
+      },
+      "required": false
     },
     {
-      "key": "unit",
+      "key": "priority",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Default priority",
+        "fr": "Priorité par défaut",
+        "de": "Standardpriorität",
+        "es": "Prioridad predeterminada"
+      },
+      "description": {
+        "en": "High wakes a phone in power saving mode; Android lowers it for apps that send too many high-priority messages nobody sees.",
+        "fr": "Haute réveille un téléphone en économie d'énergie ; Android la baisse pour les applis qui en envoient trop sans affichage.",
+        "de": "Hoch weckt ein Telefon im Energiesparmodus; Android stuft Apps herab, die zu viele davon ohne Anzeige senden.",
+        "es": "Alta despierta un teléfono en ahorro de energía; Android la reduce para las aplicaciones que envían demasiadas sin mostrarlas."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "normal",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "normal",
+          "label": {
+            "en": "Normal",
+            "fr": "Normale",
+            "de": "Normal",
+            "es": "Normal"
+          }
+        },
+        {
+          "value": "high",
+          "label": {
+            "en": "High (wakes the phone)",
+            "fr": "Haute (réveille le téléphone)",
+            "de": "Hoch (weckt das Telefon)",
+            "es": "Alta (despierta el teléfono)"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
+      "key": "daily_limit",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Daily cap (notifications per 24 h)",
+        "fr": "Plafond quotidien (notifications sur 24 h)",
+        "de": "Tageslimit (Benachrichtigungen pro 24 h)",
+        "es": "Límite diario (notificaciones en 24 h)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Beyond it, nothing is sent until the oldest notification is 24 h old. Protects the phones from a scene that loops.",
+        "fr": "Au-delà, rien n'est envoyé jusqu'à ce que la plus ancienne notification ait 24 h. Protège les téléphones d'une scène qui boucle.",
+        "de": "Darüber hinaus wird nichts gesendet, bis die älteste Benachrichtigung 24 h alt ist. Schützt die Telefone vor einer Szene in Endlosschleife.",
+        "es": "Por encima, no se envía nada hasta que la notificación más antigua tenga 24 h. Protege los teléfonos de una escena en bucle."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 100,
+      "min": 1,
+      "max": 10000
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the integration texts",
+        "fr": "Langue des textes de l'intégration",
+        "de": "Sprache der Texte der Integration",
+        "es": "Idioma de los textos de la integración"
+      },
+      "description": {
+        "en": "Used for the title of the Gladys messages, the image note and the errors given to the triggers.",
+        "fr": "Pour le titre des messages de Gladys, la note d'image et les erreurs transmises aux déclencheurs.",
+        "de": "Für den Titel der Gladys-Nachrichten, den Bildhinweis und die an die Auslöser übergebenen Fehler.",
+        "es": "Para el título de los mensajes de Gladys, la nota de imagen y los errores que reciben los desencadenantes."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
+    }
+  ],
+  "contact_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Gladys messages as notifications",
+        "fr": "Messages de Gladys en notifications",
+        "de": "Gladys-Nachrichten als Benachrichtigungen",
+        "es": "Mensajes de Gladys como notificaciones"
+      },
+      "description": {
+        "en": "Choose where the messages Gladys sends you go: a name of the recipient list of the configuration, or the token of your app.",
+        "fr": "Choisissez où partent les messages que Gladys vous envoie : un nom de la liste des destinataires de la configuration, ou le jeton de votre appli.",
+        "de": "Wähle, wohin die Nachrichten gehen, die Gladys dir sendet: ein Name aus der Empfängerliste der Konfiguration oder das Token deiner App.",
+        "es": "Elija adónde van los mensajes que Gladys le envía: un nombre de la lista de destinatarios de la configuración o el token de su aplicación."
+      }
+    },
+    {
+      "key": "recipient",
+      "type": "string",
+      "label": {
+        "en": "My recipient",
+        "fr": "Mon destinataire",
+        "de": "Mein Empfänger",
+        "es": "Mi destinatario"
+      },
+      "description": {
+        "en": "Empty: Gladys messages do not reach you through Firebase.",
+        "fr": "Vide : les messages de Gladys ne vous parviennent pas par Firebase.",
+        "de": "Leer: Gladys-Nachrichten erreichen dich nicht über Firebase.",
+        "es": "Vacío: los mensajes de Gladys no le llegan por Firebase."
+      },
+      "placeholder": {
+        "en": "Phone",
+        "fr": "Téléphone",
+        "de": "Telefon",
+        "es": "Teléfono"
+      },
+      "required": false
+    },
+    {
+      "key": "priority",
+      "type": "select",
+      "label": {
+        "en": "Priority of my messages",
+        "fr": "Priorité de mes messages",
+        "de": "Priorität meiner Nachrichten",
+        "es": "Prioridad de mis mensajes"
+      },
+      "description": {
+        "en": "Empty: the priority of the configuration.",
+        "fr": "Vide : la priorité de la configuration.",
+        "de": "Leer: die Priorität der Konfiguration.",
+        "es": "Vacío: la prioridad de la configuración."
+      },
+      "required": false,
+      "options": [
+        {
+          "value": "normal",
+          "label": {
+            "en": "Normal",
+            "fr": "Normale",
+            "de": "Normal",
+            "es": "Normal"
+          }
+        },
+        {
+          "value": "high",
+          "label": {
+            "en": "High (wakes the phone)",
+            "fr": "Haute (réveille le téléphone)",
+            "de": "Hoch (weckt das Telefon)",
+            "es": "Alta (despierta el teléfono)"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Check the key and the recipients",
+        "fr": "Vérifier la clé et les destinataires",
+        "de": "Schlüssel und Empfänger prüfen",
+        "es": "Comprobar la clave y los destinatarios"
+      },
+      "description": {
+        "en": "Asks Google for a token, then checks every recipient with a dry run: a dead token shows, nobody is notified.",
+        "fr": "Demande un jeton d'accès à Google, puis teste chaque destinataire à blanc : un jeton mort apparaît, personne n'est notifié.",
+        "de": "Fordert bei Google ein Token an und prüft dann jeden Empfänger per Probelauf: Ein totes Token fällt auf, niemand wird benachrichtigt.",
+        "es": "Pide un token a Google y luego comprueba cada destinatario en simulación: un token caducado aparece, no se notifica a nadie."
+      },
       "timeout_seconds": 30
-    },
+    }
+  ],
+  "scene_actions": [
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "send_notification",
+      "label": {
+        "en": "Send a Firebase notification",
+        "fr": "Envoyer une notification Firebase",
+        "de": "Firebase-Benachrichtigung senden",
+        "es": "Enviar una notificación de Firebase"
+      },
+      "description": {
+        "en": "A push notification to one app instance or a topic, with optional data for the app.",
+        "fr": "Une notification push vers une instance d'appli ou un topic, avec des données facultatives pour l'appli.",
+        "de": "Eine Push-Benachrichtigung an eine App-Instanz oder ein Topic, mit optionalen Daten für die App.",
+        "es": "Una notificación push a una instancia de la aplicación o a un tema, con datos opcionales para la aplicación."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "recipient",
+          "type": "string",
+          "label": {
+            "en": "Recipient",
+            "fr": "Destinataire",
+            "de": "Empfänger",
+            "es": "Destinatario"
+          },
+          "description": {
+            "en": "A name of the recipient list, a token or /topics/name.",
+            "fr": "Un nom de la liste des destinataires, un jeton ou /topics/nom.",
+            "de": "Ein Name aus der Empfängerliste, ein Token oder /topics/name.",
+            "es": "Un nombre de la lista de destinatarios, un token o /topics/nombre."
+          },
+          "placeholder": {
+            "en": "Phone",
+            "fr": "Téléphone",
+            "de": "Telefon",
+            "es": "Teléfono"
+          },
           "required": true
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Título"
+          },
+          "required": false
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Text",
+            "fr": "Texte",
+            "de": "Text",
+            "es": "Texto"
+          },
+          "required": false
+        },
+        {
+          "key": "image",
+          "type": "string",
+          "label": {
+            "en": "Image (optional)",
+            "fr": "Image (facultative)",
+            "de": "Bild (optional)",
+            "es": "Imagen (opcional)"
+          },
+          "description": {
+            "en": "Public https:// address of an image shown in the notification.",
+            "fr": "Adresse https:// publique d'une image affichée dans la notification.",
+            "de": "Öffentliche https://-Adresse eines Bildes, das in der Benachrichtigung erscheint.",
+            "es": "Dirección https:// pública de una imagen mostrada en la notificación."
+          },
+          "placeholder": {
+            "en": "https://…",
+            "fr": "https://…",
+            "de": "https://…",
+            "es": "https://…"
+          },
+          "required": false
+        },
+        {
+          "key": "data",
+          "type": "string",
+          "label": {
+            "en": "Data for the app (optional)",
+            "fr": "Données pour l'appli (facultatives)",
+            "de": "Daten für die App (optional)",
+            "es": "Datos para la aplicación (opcional)"
+          },
+          "description": {
+            "en": "key=value pairs separated by semicolons, or a JSON object. Without title nor text: a silent data message.",
+            "fr": "Paires clé=valeur séparées par des points-virgules, ou un objet JSON. Sans titre ni texte : un message de données silencieux.",
+            "de": "Paare Schlüssel=Wert, durch Semikolons getrennt, oder ein JSON-Objekt. Ohne Titel und Text: eine stille Datennachricht.",
+            "es": "Pares clave=valor separados por punto y coma, o un objeto JSON. Sin título ni texto: un mensaje de datos silencioso."
+          },
+          "placeholder": {
+            "en": "door=garage; state=open",
+            "fr": "porte=garage; etat=ouvert",
+            "de": "tuer=garage; zustand=offen",
+            "es": "puerta=garaje; estado=abierto"
+          },
+          "required": false
+        },
+        {
+          "key": "priority",
+          "type": "select",
+          "label": {
+            "en": "Priority (optional)",
+            "fr": "Priorité (facultative)",
+            "de": "Priorität (optional)",
+            "es": "Prioridad (opcional)"
+          },
+          "description": {
+            "en": "Empty: the priority of the configuration.",
+            "fr": "Vide : la priorité de la configuration.",
+            "de": "Leer: die Priorität der Konfiguration.",
+            "es": "Vacío: la prioridad de la configuración."
+          },
+          "required": false,
+          "options": [
+            {
+              "value": "normal",
+              "label": {
+                "en": "Normal",
+                "fr": "Normale",
+                "de": "Normal",
+                "es": "Normal"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "en": "High (wakes the phone)",
+                "fr": "Haute (réveille le téléphone)",
+                "de": "Hoch (weckt das Telefon)",
+                "es": "Alta (despierta el teléfono)"
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "delivery_failed",
+      "label": {
+        "en": "Firebase notification not sent",
+        "fr": "Notification Firebase non envoyée",
+        "de": "Firebase-Benachrichtigung nicht gesendet",
+        "es": "Notificación de Firebase no enviada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A notification could not be sent. At most once per reason every 15 minutes.",
+        "fr": "Une notification n'a pas pu être envoyée. Au plus une fois par raison toutes les 15 minutes.",
+        "de": "Eine Benachrichtigung konnte nicht gesendet werden. Höchstens einmal pro Grund alle 15 Minuten.",
+        "es": "No se ha podido enviar una notificación. Como máximo una vez por motivo cada 15 minutos."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "options": [
+            {
+              "value": "configuration",
+              "label": {
+                "en": "Configuration incomplete",
+                "fr": "Configuration incomplète",
+                "de": "Konfiguration unvollständig",
+                "es": "Configuración incompleta"
+              }
+            },
+            {
+              "value": "key",
+              "label": {
+                "en": "Service account refused",
+                "fr": "Compte de service refusé",
+                "de": "Dienstkonto abgelehnt",
+                "es": "Cuenta de servicio rechazada"
+              }
+            },
+            {
+              "value": "unregistered",
+              "label": {
+                "en": "Token no longer registered",
+                "fr": "Jeton plus enregistré",
+                "de": "Token nicht mehr registriert",
+                "es": "Token ya no registrado"
+              }
+            },
+            {
+              "value": "recipient",
+              "label": {
+                "en": "Recipient refused",
+                "fr": "Destinataire refusé",
+                "de": "Empfänger abgelehnt",
+                "es": "Destinatario rechazado"
+              }
+            },
+            {
+              "value": "message",
+              "label": {
+                "en": "Message refused",
+                "fr": "Message refusé",
+                "de": "Nachricht abgelehnt",
+                "es": "Mensaje rechazado"
+              }
+            },
+            {
+              "value": "daily_limit",
+              "label": {
+                "en": "Daily cap reached",
+                "fr": "Plafond quotidien atteint",
+                "de": "Tageslimit erreicht",
+                "es": "Límite diario alcanzado"
+              }
+            },
+            {
+              "value": "throttled",
+              "label": {
+                "en": "Too many messages for FCM",
+                "fr": "Trop de messages pour FCM",
+                "de": "Zu viele Nachrichten für FCM",
+                "es": "Demasiados mensajes para FCM"
+              }
+            },
+            {
+              "value": "unavailable",
+              "label": {
+                "en": "Google unavailable",
+                "fr": "Google indisponible",
+                "de": "Google nicht verfügbar",
+                "es": "Google no disponible"
+              }
+            },
+            {
+              "value": "uncertain",
+              "label": {
+                "en": "No answer from FCM",
+                "fr": "Pas de réponse de FCM",
+                "de": "Keine Antwort von FCM",
+                "es": "Sin respuesta de FCM"
+              }
+            }
+          ]
         },
         {
-          "key": "target",
+          "key": "origin",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Sent by",
+            "fr": "Envoyé par",
+            "de": "Gesendet von",
+            "es": "Enviado por"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "gladys_message",
+              "label": {
+                "en": "A Gladys message",
+                "fr": "Un message de Gladys",
+                "de": "Eine Gladys-Nachricht",
+                "es": "Un mensaje de Gladys"
+              }
+            },
+            {
+              "value": "scene_action",
+              "label": {
+                "en": "The Firebase scene action",
+                "fr": "L'action de scène Firebase",
+                "de": "Die Firebase-Szenenaktion",
+                "es": "La acción de escena de Firebase"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "reason",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        },
+        {
+          "key": "origin",
+          "type": "string",
+          "label": {
+            "en": "Sent by",
+            "fr": "Envoyé par",
+            "de": "Gesendet von",
+            "es": "Enviado por"
+          }
+        },
+        {
+          "key": "recipient",
+          "type": "string",
+          "label": {
+            "en": "Recipient",
+            "fr": "Destinataire",
+            "de": "Empfänger",
+            "es": "Destinatario"
+          }
+        },
+        {
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "Error",
+            "fr": "Erreur",
+            "de": "Fehler",
+            "es": "Error"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
+    },
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "daily_limit_reached",
+      "label": {
+        "en": "Firebase daily cap reached",
+        "fr": "Plafond quotidien Firebase atteint",
+        "de": "Firebase-Tageslimit erreicht",
+        "es": "Límite diario de Firebase alcanzado"
       },
-      "timeout_seconds": 15,
-      "fields": [
+      "description": {
+        "en": "The notifications of the last 24 h reached the cap of the configuration. Once, until the count drops below.",
+        "fr": "Les notifications des dernières 24 h ont atteint le plafond de la configuration. Une fois, jusqu'à ce que le compte redescende.",
+        "de": "Die Benachrichtigungen der letzten 24 h haben das Limit der Konfiguration erreicht. Einmal, bis die Zahl wieder sinkt.",
+        "es": "Las notificaciones de las últimas 24 h han alcanzado el límite de la configuración. Una vez, hasta que el número baje."
+      },
+      "variables": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "limit",
+          "type": "number",
+          "label": {
+            "en": "Daily cap",
+            "fr": "Plafond quotidien",
+            "de": "Tageslimit",
+            "es": "Límite diario"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "firebase_messaging",
+      "label": {
+        "en": "Firebase Cloud Messaging",
+        "fr": "Firebase Cloud Messaging",
+        "de": "Firebase Cloud Messaging",
+        "es": "Firebase Cloud Messaging"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Key state, notifications sent in 24 h against the cap, last failure, check button.",
+        "fr": "État de la clé, notifications sur 24 h face au plafond, dernier échec, bouton de vérification.",
+        "de": "Schlüsselstatus, Benachrichtigungen in 24 h gegenüber dem Limit, letzter Fehler, Prüfknopf.",
+        "es": "Estado de la clave, notificaciones en 24 h frente al límite, último fallo, botón de comprobación."
+      },
+      "icon": "send",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "show_last_failure",
+          "type": "boolean",
+          "label": {
+            "en": "Show the last failure",
+            "fr": "Afficher le dernier échec",
+            "de": "Letzten Fehler anzeigen",
+            "es": "Mostrar el último fallo"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_check_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the check button",
+            "fr": "Afficher le bouton de vérification",
+            "de": "Prüfknopf anzeigen",
+            "es": "Mostrar el botón de comprobación"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
